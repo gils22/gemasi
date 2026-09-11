@@ -15,6 +15,7 @@ class PanduanLomba extends Model
     protected $fillable = [
         'edisi_lomba_id',
         'ketentuan_umum',
+        'tautan_pdf',
         'template_proposal_path',
         'template_proposal_nama_tampil',
     ];

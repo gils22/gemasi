@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from "vue";
+import { computed, nextTick, onMounted, ref, watch } from "vue";
 import { useForm, usePage } from "@inertiajs/vue3";
 import { toast } from "vue-sonner";
 import { Plus, Trash2 } from "lucide-vue-next";
@@ -101,6 +101,43 @@ const activeKategori = computed(
     () => form.bobot[activeKategoriIndex.value] ?? null,
 );
 
+const textareaRefs = ref<Record<string, HTMLTextAreaElement | null>>({});
+const criterionHeights = ref<Record<number, number>>({});
+
+const setTextareaRef = (key: string, element: unknown) => {
+    textareaRefs.value[key] = element as HTMLTextAreaElement | null;
+};
+
+const resizeCriterion = (index: number) => {
+    const nama = textareaRefs.value[`nama-${index}`];
+    const deskripsi = textareaRefs.value[`deskripsi-${index}`];
+    if (!nama || !deskripsi) return;
+
+    nama.style.height = "auto";
+    deskripsi.style.height = "auto";
+
+    const height = Math.max(nama.scrollHeight, deskripsi.scrollHeight, 36);
+    nama.style.height = `${height}px`;
+    deskripsi.style.height = `${height}px`;
+    criterionHeights.value[index] = height;
+};
+
+const resizeTextarea = (_event: Event, index: number) => {
+    resizeCriterion(index);
+};
+
+const resizeVisibleTextareas = () => {
+    activeKategori.value?.kriteria.forEach((_, index) => resizeCriterion(index));
+};
+
+watch(activeKategoriId, () => {
+    nextTick(resizeVisibleTextareas);
+});
+
+onMounted(() => {
+    nextTick(resizeVisibleTextareas);
+});
+
 const totalByKategori = (indexKategori: number) =>
     form.bobot[indexKategori]?.kriteria?.reduce(
         (acc, item) => acc + Number(item.poin || 0),
@@ -112,6 +149,11 @@ const isTotalValid = (indexKategori: number) =>
 
 const sisaPoin = (indexKategori: number) =>
     Number((100 - totalByKategori(indexKategori)).toFixed(2));
+
+const formatPoin = (value: number) =>
+    new Intl.NumberFormat("id-ID", {
+        maximumFractionDigits: 2,
+    }).format(value);
 
 const isBobotInvalid = computed(() => {
     return form.bobot.some((item) => {
@@ -198,8 +240,8 @@ defineOptions({
                     class="shrink-0 px-3 py-2 rounded-lg border text-sm transition"
                     :class="
                         activeKategoriId === item.kategori_lomba_id
-                            ? 'bg-white border-slate-300 text-slate-900'
-                            : 'bg-slate-50 border-slate-200 text-slate-600'
+                            ? 'bg-indigo-50 border-indigo-200 text-indigo-700'
+                            : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100'
                     "
                     @click="activeKategoriId = item.kategori_lomba_id"
                 >
@@ -214,7 +256,7 @@ defineOptions({
                                 : 'text-rose-700'
                         "
                     >
-                        {{ totalByKategori(idxKategori).toFixed(2) }}
+                        {{ formatPoin(totalByKategori(idxKategori)) }}
                     </span>
                 </button>
             </div>
@@ -235,14 +277,14 @@ defineOptions({
                         >
                             Total:
                             {{
-                                totalByKategori(activeKategoriIndex).toFixed(2)
+                                formatPoin(totalByKategori(activeKategoriIndex))
                             }}
                         </span>
                         <span
                             v-if="!isTotalValid(activeKategoriIndex)"
                             class="text-xs text-amber-700"
                         >
-                            Sisa {{ sisaPoin(activeKategoriIndex).toFixed(2) }}
+                            Sisa {{ formatPoin(sisaPoin(activeKategoriIndex)) }}
                         </span>
                     </div>
                 </div>
@@ -252,7 +294,7 @@ defineOptions({
                         class="hidden md:grid md:grid-cols-[minmax(0,1fr)_160px_72px] gap-2 px-1 text-xs font-medium text-slate-500"
                     >
                         <div>Kriteria Penilaian</div>
-                        <div>Poin</div>
+                        <div class="text-center">Poin</div>
                         <div>Aksi</div>
                     </div>
 
@@ -261,25 +303,36 @@ defineOptions({
                             kriteria, idxKriteria
                         ) in activeKategori.kriteria"
                         :key="`k-${activeKategori.kategori_lomba_id}-${idxKriteria}`"
-                        class="grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_160px_72px] gap-2 items-start md:items-center"
+                        class="grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_160px_72px] gap-2 items-stretch md:items-center"
+                        :style="
+                            criterionHeights[idxKriteria]
+                                ? { minHeight: `${criterionHeights[idxKriteria]}px` }
+                                : undefined
+                        "
                     >
                         <div
-                            class="grid grid-cols-1 gap-2 min-w-0 md:grid-cols-[1fr_1fr] md:gap-3"
+                            class="grid grid-cols-1 items-stretch gap-2 min-w-0 md:grid-cols-[1fr_1fr] md:gap-3"
                         >
-                            <Input
+                            <textarea
+                                :ref="(element) => setTextareaRef(`nama-${idxKriteria}`, element)"
                                 v-model="kriteria.nama"
                                 :disabled="!isEditable"
+                                rows="1"
+                                class="h-full w-full overflow-hidden rounded-md border border-input bg-background px-3 py-2 text-sm text-slate-700 placeholder:text-slate-400 resize-none"
                                 :placeholder="`Kriteria ${idxKriteria + 1}`"
+                                @input="resizeTextarea($event, idxKriteria)"
                             />
                             <textarea
+                                :ref="(element) => setTextareaRef(`deskripsi-${idxKriteria}`, element)"
                                 v-model="kriteria.deskripsi"
                                 :disabled="!isEditable"
                                 rows="1"
-                                class="w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-slate-700 placeholder:text-slate-400 resize-none"
+                                class="w-full overflow-hidden rounded-md border border-input bg-background px-3 py-2 text-sm text-slate-700 placeholder:text-slate-400 resize-none"
                                 placeholder="Deskripsi singkat kriteria"
+                                @input="resizeTextarea($event, idxKriteria)"
                             />
                         </div>
-                        <div class="md:self-start">
+                        <div class="flex h-full items-center justify-center md:self-stretch">
                             <Input
                                 v-model.number="kriteria.poin"
                                 type="number"
@@ -288,6 +341,7 @@ defineOptions({
                                 step="0.01"
                                 :disabled="!isEditable"
                                 placeholder="Contoh: 25"
+                                class="h-full text-center"
                             />
                         </div>
                         <TooltipProvider>
@@ -326,7 +380,7 @@ defineOptions({
 
                 <Button
                     type="button"
-                    variant="outline"
+                    variant="default"
                     :disabled="!isEditable"
                     @click="tambahKriteria(activeKategoriIndex)"
                 >

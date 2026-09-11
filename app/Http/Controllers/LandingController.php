@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Edition;
 use App\Models\LandingSetting;
+use App\Models\LandingGalleryItem;
 use App\Models\PanduanLomba;
 use App\Models\PemenangFavorit;
 use App\Models\PemenangKarya;
@@ -17,6 +18,20 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class LandingController extends Controller
 {
+    private function galleryItems()
+    {
+        return LandingGalleryItem::query()
+            ->orderBy('sort_order')
+            ->get()
+            ->map(fn (LandingGalleryItem $item) => [
+                'id' => $item->id,
+                'edisi_id' => $item->edisi_lomba_id,
+                'name' => $item->name ?: basename($item->path),
+                'preview_url' => route('landing.gallery.preview', ['path' => $item->path]),
+            ])
+            ->values();
+    }
+
     private function decodeKriteria(?string $rawCatatan): array
     {
         $decoded = $rawCatatan ? json_decode($rawCatatan, true) : null;
@@ -99,6 +114,7 @@ class LandingController extends Controller
     {
         $edisi = Edition::query()
             ->orderByDesc('id')
+            ->whereIn('status', ['aktif', 'arsip'])
             ->get(['id', 'nama', 'tahun', 'status']);
 
         $pemenang = PemenangKarya::query()
@@ -189,6 +205,7 @@ class LandingController extends Controller
             ?? Edition::query()->where('status', 'aktif')->first()
             ?? Edition::query()->where('aktif', true)->first()
             ?? Edition::query()->orderByDesc('tahun')->first();
+        $galleryItems = $this->galleryItems();
 
         $kategori = collect();
         $timeline = collect();
@@ -270,24 +287,7 @@ class LandingController extends Controller
                     })
                     ->filter()
                     ->values(),
-                'gallery_items' => collect($setting->gallery_items ?? [])
-                    ->map(function ($item) {
-                        if (!is_array($item)) {
-                            return null;
-                        }
-
-                        $path = trim((string) ($item['path'] ?? ''));
-                        if ($path === '') {
-                            return null;
-                        }
-
-                        return [
-                            'name' => trim((string) ($item['name'] ?? basename($path))) ?: basename($path),
-                            'preview_url' => route('landing.gallery.preview', ['path' => $path]),
-                        ];
-                    })
-                    ->filter()
-                    ->values(),
+                'gallery_items' => $galleryItems,
                 'video_url' => $setting->video_url,
                 'cta_badge' => $setting->cta_badge,
                 'cta_label' => $setting->cta_label,
@@ -295,24 +295,7 @@ class LandingController extends Controller
                 'faq_items' => $setting->faq_items ?? [],
             ] : null,
             'kategoriLanding' => $kategori,
-            'galleryLanding' => collect($setting?->gallery_items ?? [])
-                ->map(function ($item) {
-                    if (!is_array($item)) {
-                        return null;
-                    }
-
-                    $path = trim((string) ($item['path'] ?? ''));
-                    if ($path === '') {
-                        return null;
-                    }
-
-                    return [
-                        'name' => trim((string) ($item['name'] ?? basename($path))) ?: basename($path),
-                        'preview_url' => route('landing.gallery.preview', ['path' => $path]),
-                    ];
-                })
-                ->filter()
-                ->values(),
+            'galleryLanding' => $galleryItems,
             'timelineLanding' => $timeline,
         ]);
     }
@@ -335,6 +318,7 @@ class LandingController extends Controller
 
         $kategori = collect();
         $ketentuan = [];
+        $panduanTahap2 = null;
         $templateProposal = null;
 
         if ($edisi) {
@@ -366,6 +350,7 @@ class LandingController extends Controller
                 ->first();
 
             $ketentuan = $this->decodeKetentuan($panduan?->ketentuan_umum);
+            $panduanTahap2 = $panduan?->tautan_pdf;
             if ($panduan?->template_proposal_path) {
                 $templateProposal = [
                     'nama' => $panduan->template_proposal_nama_tampil,
@@ -377,36 +362,32 @@ class LandingController extends Controller
         return Inertia::render('Landing/Panduan', [
             'kategoriLanding' => $kategori,
             'ketentuanLanding' => $ketentuan,
+            'panduanTahap2' => $panduanTahap2,
             'templateProposal' => $templateProposal,
         ]);
     }
 
     public function pameran()
     {
-        return Inertia::render('Landing/Pameran');
+        $setting = LandingSetting::query()->first();
+
+        return Inertia::render('Landing/Pameran', [
+            'pameranUrl' => $setting?->pameran_url ?: 'https://',
+        ]);
     }
 
     public function gallery()
     {
         $setting = LandingSetting::query()->first();
-
-        $galleryItems = collect($setting?->gallery_items ?? [])
-            ->map(function ($item) {
-                if (!is_array($item)) {
-                    return null;
-                }
-
-                $path = trim((string) ($item['path'] ?? ''));
-                if ($path === '') {
-                    return null;
-                }
-
-                return [
-                    'name' => trim((string) ($item['name'] ?? basename($path))) ?: basename($path),
-                    'preview_url' => route('landing.gallery.preview', ['path' => $path]),
-                ];
-            })
-            ->filter()
+        $galleryItems = LandingGalleryItem::query()
+            ->orderBy('sort_order')
+            ->get()
+            ->map(fn (LandingGalleryItem $item) => [
+                'id' => $item->id,
+                'edisi_id' => $item->edisi_lomba_id,
+                'name' => $item->name ?: basename($item->path),
+                'preview_url' => route('landing.gallery.preview', ['path' => $item->path]),
+            ])
             ->values();
 
         return Inertia::render('Landing/Gallery', [
@@ -417,6 +398,7 @@ class LandingController extends Controller
     public function nominate()
     {
         $daftarEdisi = Edition::query()
+            ->whereIn('status', ['aktif', 'arsip'])
             ->orderByDesc('tahun')
             ->get(['id', 'nama', 'tahun', 'status', 'aktif']);
 
@@ -562,6 +544,19 @@ class LandingController extends Controller
             [
                 'Content-Type' => Storage::disk('public')->mimeType($setting->video_path) ?: 'application/octet-stream',
             ]
+        );
+    }
+
+    public function previewNavbarLogo(): StreamedResponse
+    {
+        $setting = LandingSetting::query()->first();
+        abort_unless($setting?->navbar_logo_path, 404);
+        abort_unless(Storage::disk('public')->exists($setting->navbar_logo_path), 404);
+
+        return Storage::disk('public')->response(
+            $setting->navbar_logo_path,
+            $setting->navbar_logo_nama_asli ?? 'logo-navbar',
+            ['Content-Type' => $setting->navbar_logo_mime_type ?: 'application/octet-stream']
         );
     }
 

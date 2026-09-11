@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Peserta;
 use App\Http\Controllers\Controller;
 use App\Models\Edition;
 use App\Models\KaryaPeserta;
+use App\Models\PemenangFavorit;
+use App\Models\PemenangKarya;
 use App\Models\TimelineLomba;
 use App\Services\NominationAnnouncementService;
 use Illuminate\Support\Facades\Http;
@@ -36,12 +38,11 @@ class DashboardController extends Controller
 
     private function resolveEdisiAktifOrFail(): Edition
     {
-        $tahunSekarang = (int) now()->format('Y');
-        $edisi = Edition::query()->where('status', 'aktif')->first()
-            ?? Edition::query()->where('aktif', true)->first()
-            ?? Edition::query()->where('status', '!=', 'arsip')->where('tahun', $tahunSekarang)->first()
-            ?? Edition::query()->where('status', '!=', 'arsip')->orderByDesc('tahun')->first()
-            ?? Edition::query()->orderByDesc('tahun')->first();
+        $edisi = Edition::query()
+            ->whereIn('status', ['aktif', 'arsip'])
+            ->orderByRaw("CASE WHEN status = 'aktif' THEN 0 ELSE 1 END")
+            ->orderByDesc('tahun')
+            ->first();
 
         abort_if(!$edisi, 500, 'Edisi aktif belum tersedia.');
         session(['edisi_aktif_id' => $edisi->id]);
@@ -72,8 +73,18 @@ class DashboardController extends Controller
             ->orderByDesc('updated_at')
             ->get();
 
-        $submissionCount = $karyaSemua->where('status', 'submitted')->count();
         $karyaEdisiAktif = $karyaSemua->where('edisi_lomba_id', $edisi->id)->values();
+        $submissionCount = $karyaEdisiAktif->where('status', 'submitted')->count();
+        $karyaIds = $karyaEdisiAktif->pluck('id');
+        $peringkatKarya = PemenangKarya::query()
+            ->where('edisi_lomba_id', $edisi->id)
+            ->whereIn('karya_peserta_id', $karyaIds)
+            ->pluck('peringkat', 'karya_peserta_id');
+        $karyaFavoritIds = PemenangFavorit::query()
+            ->where('edisi_lomba_id', $edisi->id)
+            ->whereIn('karya_peserta_id', $karyaIds)
+            ->pluck('karya_peserta_id')
+            ->flip();
         $nominasi = $nominasiTerbuka
             ? $karyaEdisiAktif->where('lolos_nominasi', true)->values()
             : collect();
@@ -90,28 +101,42 @@ class DashboardController extends Controller
                     ->all();
             }
         }
-        $edisiOpsi = $karyaSemua
-            ->pluck('edisi')
-            ->filter()
-            ->unique('id')
-            ->sortByDesc('tahun')
-            ->map(function ($edisiItem) {
-                return [
-                    'id' => $edisiItem->id,
-                    'tahun' => $edisiItem->tahun,
-                    'label' => $edisiItem->nama . ' (' . $edisiItem->tahun . ')',
-                ];
-            })
-            ->values();
+        $karyaList = $karyaEdisiAktif->map(function (KaryaPeserta $item) use ($request, $peringkatKarya, $karyaFavoritIds) {
+            $pembimbing = is_array($item->dosen_pembimbing) ? $item->dosen_pembimbing : [];
+            $anggotaTim = collect($item->anggota_tim ?? []);
+            $dataKaryaLengkap = filled($item->nama_karya)
+                && filled($item->nama_kategori)
+                && filled($item->wa_ketua);
+            $timLengkap = filled($pembimbing['nik'] ?? null)
+                && filled($pembimbing['nama'] ?? null)
+                && filled($pembimbing['email'] ?? null)
+                && filled($pembimbing['bidang'] ?? null)
+                && $anggotaTim->isNotEmpty()
+                && $anggotaTim->every(fn ($anggota) => is_array($anggota)
+                    && filled($anggota['nim'] ?? null)
+                    && filled($anggota['nama'] ?? null)
+                    && filled($anggota['email'] ?? null))
+                && $anggotaTim->where('peran', 'ketua')->count() === 1;
+            $lampiranLengkap = filled($item->proposal_path);
 
-        $karyaList = $karyaSemua->map(function (KaryaPeserta $item) use ($request) {
             return [
                 'id' => $item->id,
                 'nama_karya' => $item->nama_karya,
                 'nama_kategori' => $item->nama_kategori,
                 'tahun' => $item->edisi?->tahun,
                 'edisi_label' => $item->edisi?->nama . ' (' . $item->edisi?->tahun . ')',
+                'edisi_status' => $item->edisi?->status,
                 'status' => $item->status,
+                'is_juara' => $peringkatKarya->has($item->id),
+                'peringkat' => $peringkatKarya->get($item->id),
+                'is_favorit' => $karyaFavoritIds->has($item->id),
+                'pameran_submitted_at' => $item->pameran_submitted_at?->toIso8601String(),
+                'pameran_lengkap' => filled($item->pameran_logo_path)
+                    && filled($item->pameran_link_video)
+                    && filled($item->pameran_ringkasan),
+                'pendaftaran_dasar_lengkap' => $dataKaryaLengkap,
+                'pendaftaran_tim_lengkap' => $timLengkap,
+                'pendaftaran_lampiran_lengkap' => $lampiranLengkap,
                 'peran' => $this->isCurrentUserMemberOfKarya($item, $request->user()->email)
                     && (int) $item->user_id !== (int) $request->user()->id
                     ? 'Anggota'
@@ -135,11 +160,12 @@ class DashboardController extends Controller
             ->orderByRaw('CASE WHEN mulai_pada IS NULL THEN 1 ELSE 0 END')
             ->orderBy('mulai_pada')
             ->orderBy('id')
-            ->get(['id', 'judul', 'mulai_pada', 'selesai_pada', 'is_tba', 'deskripsi', 'aktif'])
+            ->get(['id', 'judul', 'fase_kunci', 'mulai_pada', 'selesai_pada', 'is_tba', 'deskripsi', 'aktif'])
             ->map(function ($item) {
                 return [
                     'id' => $item->id,
                     'judul' => $item->judul,
+                    'fase_kunci' => $item->fase_kunci,
                     'mulai_pada' => $item->mulai_pada?->toIso8601String(),
                     'selesai_pada' => $item->selesai_pada?->toIso8601String(),
                     'is_tba' => (bool) $item->is_tba,
@@ -182,10 +208,9 @@ class DashboardController extends Controller
             'statusTim' => $karyaSemua->isEmpty()
                 ? 'Belum Terdaftar'
                 : ($submissionCount > 0 ? 'Submission Lengkap' : 'Draft Tersimpan'),
-            'totalKarya' => $karyaSemua->count(),
+            'totalKarya' => $karyaEdisiAktif->count(),
             'submissionCount' => $submissionCount,
             'nominasiCount' => $nominasi->count(),
-            'edisiOpsi' => $edisiOpsi,
             'karyaList' => $karyaList,
             'timeline' => $timeline,
             'weather' => $weather,

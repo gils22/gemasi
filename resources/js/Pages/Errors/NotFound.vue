@@ -3,16 +3,27 @@ import { Link } from "@inertiajs/vue3";
 </script>
 
 <template>
-    <div class="min-h-screen bg-gradient-to-b from-slate-50 via-white to-slate-100">
-        <div class="mx-auto flex min-h-screen w-full max-w-3xl flex-col items-center justify-center px-6 text-center">
-            <p class="text-sm font-semibold uppercase tracking-[0.4em] text-slate-400">
-                Error 404
+    <div
+        class="min-h-screen bg-gradient-to-b from-slate-50 via-white to-slate-100"
+    >
+        <div
+            class="mx-auto flex min-h-screen w-full max-w-3xl flex-col items-center justify-center px-6 text-center"
+        >
+            <img
+                :src="'/images/SI%20Tidur%20Outline.png'"
+                alt="Ilustrasi mahasiswa sedang tidur"
+                class="not-found-illustration mb-6 h-auto w-full max-w-sm object-contain sm:max-w-md"
+            />
+            <p
+                class="text-sm font-semibold uppercase tracking-[0.4em] text-slate-400"
+            >
+                404 Not Found
             </p>
             <h1 class="mt-3 text-3xl font-semibold text-slate-900 sm:text-4xl">
-                Halaman tidak ditemukan
+                Oops... Sepertinya Kamu Tersesat!
             </h1>
             <p class="mt-3 text-sm text-slate-600 sm:text-base">
-                Halaman yang kamu cari tidak tersedia atau sudah dipindahkan.
+                Halaman yang kamu cari sepertinya tidak tersedia.
             </p>
             <div class="mt-8 flex flex-wrap items-center justify-center gap-3">
                 <Link
@@ -31,3 +42,27 @@ import { Link } from "@inertiajs/vue3";
         </div>
     </div>
 </template>
+
+<style scoped>
+.not-found-illustration {
+    animation: sleeping-float 4s ease-in-out infinite;
+    transform-origin: center bottom;
+}
+
+@keyframes sleeping-float {
+    0%,
+    100% {
+        transform: translateY(0) rotate(0deg);
+    }
+
+    50% {
+        transform: translateY(-8px) rotate(-1deg);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .not-found-illustration {
+        animation: none;
+    }
+}
+</style>

@@ -60,7 +60,6 @@ import * as XLSX from "xlsx";
 import { saveAs } from "file-saver";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
-import { toast } from "vue-sonner";
 /* =========================
 PROPS
 ========================= */
@@ -121,9 +120,39 @@ const formatValue = (row: any, col: Column) => {
 };
 
 const getPageName = () => {
-    const component = page.component;
-    const name = component.split("/").pop() ?? "export";
-    return name.toLowerCase();
+    const sanitizePart = (value: string) =>
+        value
+            .toLowerCase()
+            .replace(/[^a-z0-9]+/g, "-")
+            .replace(/^-+|-+$/g, "");
+
+    const configuredName = props.exportName?.trim();
+    const pageProps = page.props as Record<string, any>;
+    const selectedEdition = pageProps.edisi?.aktif;
+    const editionName = selectedEdition?.nama
+        ? String(selectedEdition.nama)
+        : null;
+    const editionLabel =
+        editionName ??
+        pageProps.gemasiAktifLabel ??
+        pageProps.edisiAktifLabel ??
+        pageProps.edisi?.label ??
+        pageProps.edisi?.nama;
+
+    let name = configuredName;
+    if (!name) {
+        const segments = page.component.split("/").filter(Boolean);
+        const lastSegment = segments.at(-1)?.toLowerCase();
+        name = lastSegment === "index" ? segments.at(-2) : segments.at(-1);
+    }
+
+    const filename = [name ?? "export", editionLabel]
+        .filter(Boolean)
+        .map((part) => sanitizePart(String(part)))
+        .filter(Boolean)
+        .join("-");
+
+    return filename.replace(/(\d{4})(?:-\1)+/g, "$1");
 };
 
 const exportExcel = () => {
@@ -153,12 +182,16 @@ const exportExcel = () => {
     const filename = `${getPageName()}.xlsx`;
 
     saveAs(blob, filename);
-    toast.success("Export Excel berhasil");
 };
 
 const exportPDF = () => {
     const columns = getActiveColumns();
-    const doc = new jsPDF();
+    const doc = new jsPDF({
+        orientation: "landscape",
+        unit: "mm",
+        format: "a4",
+    });
+    const filename = `${getPageName()}.pdf`;
 
     const head = [columns.map((col) => col.label)];
 
@@ -169,12 +202,38 @@ const exportPDF = () => {
     autoTable(doc, {
         head,
         body,
+        margin: { top: 12, right: 8, bottom: 12, left: 8 },
+        tableWidth: "auto",
+        styles: {
+            fontSize: 7,
+            cellPadding: 2,
+            overflow: "linebreak",
+            valign: "top",
+        },
+        headStyles: {
+            fillColor: [37, 99, 235],
+            textColor: 255,
+            fontStyle: "bold",
+        },
+        bodyStyles: {
+            textColor: [30, 41, 59],
+        },
     });
 
-    const filename = `${getPageName()}.pdf`;
+    doc.setProperties({
+        title: filename,
+        subject: "Export data",
+    });
 
-    doc.save(filename);
-    toast.success("Export PDF berhasil");
+    const blobUrl = URL.createObjectURL(doc.output("blob"));
+    const previewWindow = window.open(blobUrl, "_blank");
+
+    if (!previewWindow) {
+        URL.revokeObjectURL(blobUrl);
+        return;
+    }
+
+    window.setTimeout(() => URL.revokeObjectURL(blobUrl), 60_000);
 };
 /* =========================
 STATE

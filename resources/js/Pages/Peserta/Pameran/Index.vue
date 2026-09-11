@@ -110,7 +110,8 @@ const simpanLink = (item: NominasiItem) => {
     modalAttempt[item.id] = true;
     const missingLogo = !state.logo && !item.pameran_logo_name;
     const missingVideo = !state.linkVideo.trim();
-    if (missingLogo || missingVideo) {
+    const missingSummary = !state.ringkasan.trim();
+    if (missingLogo || missingVideo || missingSummary) {
         toast.error("Lengkapi semua field pameran yang wajib diisi.");
         return;
     }

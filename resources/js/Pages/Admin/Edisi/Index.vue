@@ -10,10 +10,11 @@ import {
     TooltipProvider,
     TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { Plus, SquarePen, Archive, RotateCcw } from "lucide-vue-next";
+import { Plus, SquarePen, Archive, RotateCcw, Copy } from "lucide-vue-next";
 import DashboardLayout from "@/Layouts/DashboardLayout.vue";
 import DataTable from "@/components/common/DataTable.vue";
 import EdisiFormModal from "./EdisiFormModal.vue";
+import CloneEdisiModal from "./CloneEdisiModal.vue";
 
 type Edisi = {
     id: number;
@@ -28,15 +29,37 @@ type Edisi = {
 const page = usePage<{ daftarEdisi: Edisi[] }>();
 const daftarEdisi = computed(() => page.props.daftarEdisi ?? []);
 
+const formatTanggalExport = (value: string | null) => {
+    if (!value) return "-";
+
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return value;
+
+    return date.toLocaleDateString("id-ID", {
+        day: "2-digit",
+        month: "long",
+        year: "numeric",
+    });
+};
+
 const selected = ref<Edisi | null>(null);
 const openForm = ref(false);
+const openClone = ref(false);
 
 const columns = [
     { key: "nama", label: "Nama", sortable: true },
     { key: "tahun", label: "Tahun", sortable: true },
     { key: "status", label: "Status", sortable: true },
-    { key: "mulai_pada", label: "Mulai" },
-    { key: "selesai_pada", label: "Selesai" },
+    {
+        key: "mulai_pada",
+        label: "Mulai",
+        formatter: (row: Edisi) => formatTanggalExport(row.mulai_pada),
+    },
+    {
+        key: "selesai_pada",
+        label: "Selesai",
+        formatter: (row: Edisi) => formatTanggalExport(row.selesai_pada),
+    },
 ];
 
 const tambahEdisi = () => {
@@ -144,6 +167,10 @@ defineOptions({
         @bulk-delete="bulkDeleteEdisi"
     >
         <template #toolbar-right>
+            <Button variant="outline" @click="openClone = true">
+                <Copy class="w-4 h-4" />
+                Clone Edisi
+            </Button>
             <Button @click="tambahEdisi">
                 <Plus class="w-4 h-4" />
                 Tambah Edisi
@@ -269,4 +296,8 @@ defineOptions({
     </DataTable>
 
     <EdisiFormModal v-model:open="openForm" :edisi="selected" />
+    <CloneEdisiModal
+        v-model:open="openClone"
+        :daftar-edisi="daftarEdisi"
+    />
 </template>

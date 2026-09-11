@@ -19,6 +19,8 @@ type LandingKategori = {
 type LandingTimeline = {
     id: number;
     judul: string;
+    mulai_pada: string | null;
+    selesai_pada: string | null;
     is_tba: boolean;
     aktif: boolean;
 };
@@ -30,11 +32,6 @@ type BobotLanding = {
     kriteria: Array<{ nama: string; poin: number; deskripsi?: string }>;
 };
 
-type TemplateProposal = {
-    nama: string | null;
-    url: string;
-};
-
 type LandingEdition = {
     id: number;
     nama: string;
@@ -44,14 +41,13 @@ type LandingEdition = {
 const props = defineProps<{
     edisiValue: string;
     daftarEdisi: LandingEdition[];
-    activeTab: "kategori" | "bobot" | "ketentuan" | "template" | "timeline";
+    activeTab: "kategori" | "bobot" | "ketentuan" | "timeline";
     kategori: LandingKategori[];
     bobotLanding: BobotLanding[];
     ketentuanLanding: string[];
-    templateProposal: TemplateProposal | null;
     timeline: LandingTimeline[];
     tabClass?: (
-        value: "kategori" | "bobot" | "ketentuan" | "template" | "timeline",
+        value: "kategori" | "bobot" | "ketentuan" | "timeline",
     ) => string;
 }>();
 
@@ -59,7 +55,7 @@ const emit = defineEmits<{
     (e: "update:edisiValue", value: string): void;
     (
         e: "update:activeTab",
-        value: "kategori" | "bobot" | "ketentuan" | "template" | "timeline",
+        value: "kategori" | "bobot" | "ketentuan" | "timeline",
     ): void;
 }>();
 
@@ -71,13 +67,26 @@ const localEdisi = computed({
 const localTab = computed({
     get: () => props.activeTab,
     set: (
-        value: "kategori" | "bobot" | "ketentuan" | "template" | "timeline",
+        value: "kategori" | "bobot" | "ketentuan" | "timeline",
     ) => emit("update:activeTab", value),
 });
+
+const formatTimelineDate = (value: string | null) => {
+    if (!value) return "-";
+
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return "-";
+
+    return new Intl.DateTimeFormat("id-ID", {
+        day: "2-digit",
+        month: "short",
+        year: "numeric",
+    }).format(date);
+};
 </script>
 
 <template>
-    <Card class="rounded-2xl border-slate-200">
+    <Card class="gap-2 rounded-2xl border-slate-200 py-4">
         <CardHeader class="space-y-1">
             <CardTitle>Pengaturan Edisi Data</CardTitle>
         </CardHeader>
@@ -128,14 +137,6 @@ const localTab = computed({
                 @click="localTab = 'ketentuan'"
             >
                 Ketentuan Umum
-            </button>
-            <button
-                type="button"
-                class="rounded-lg border px-3 py-2 text-sm font-semibold transition"
-                :class="props.tabClass?.('template') || ''"
-                @click="localTab = 'template'"
-            >
-                Template Proposal
             </button>
             <button
                 type="button"
@@ -267,28 +268,6 @@ const localTab = computed({
                     </p>
                 </div>
 
-                <div v-else-if="localTab === 'template'" class="space-y-2">
-                    <div v-if="props.templateProposal?.url" class="space-y-1">
-                        <p class="text-sm font-semibold text-slate-900">
-                            {{
-                                props.templateProposal.nama ||
-                                "Template Proposal"
-                            }}
-                        </p>
-                        <a
-                            :href="props.templateProposal.url"
-                            class="text-xs font-semibold text-blue-600 underline underline-offset-2"
-                            target="_blank"
-                            rel="noreferrer"
-                        >
-                            Buka Template
-                        </a>
-                    </div>
-                    <p v-else class="text-xs text-slate-500">
-                        Template proposal belum diisi.
-                    </p>
-                </div>
-
                 <div v-else class="space-y-2">
                     <div v-if="props.timeline.length" class="space-y-2">
                         <div
@@ -301,7 +280,12 @@ const localTab = computed({
                                     {{ item.judul }}
                                 </p>
                                 <p class="text-xs text-slate-500">
-                                    {{ item.is_tba ? "TBA" : "Sesuai tanggal" }}
+                                    <template v-if="item.is_tba">TBA</template>
+                                    <template v-else>
+                                        {{ formatTimelineDate(item.mulai_pada) }}
+                                        -
+                                        {{ formatTimelineDate(item.selesai_pada) }}
+                                    </template>
                                 </p>
                             </div>
                             <span

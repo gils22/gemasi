@@ -22,6 +22,13 @@ const isFilled = (value: unknown) =>
         .trim()
         .length > 0;
 
+const formatNama = (value: string) =>
+    value
+        .trim()
+        .replace(/\s+/g, " ")
+        .toLocaleLowerCase("id-ID")
+        .replace(/(^|\s)\S/g, (character) => character.toLocaleUpperCase("id-ID"));
+
 const kategoriTerisi = computed(() => isFilled(props.form.kategori));
 const namaTerisi = computed(() => isFilled(props.form.namaKarya));
 const waTerisi = computed(() => isFilled(props.form.waKetua));
@@ -102,7 +109,10 @@ const waError = computed(() => {
                 :class="['bg-white select-text', namaError ? 'border-rose-500 ring-rose-500' : '']"
                 :readonly="readOnly"
                 placeholder="Contoh: Sistem Informasi X"
-                @blur="touched.namaKarya = true"
+                @blur="
+                    touched.namaKarya = true;
+                    if (!readOnly) form.namaKarya = formatNama(form.namaKarya)
+                "
                 @input="touched.namaKarya = true"
             />
             <p v-if="namaError" class="text-xs text-rose-600">

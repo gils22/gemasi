@@ -91,11 +91,38 @@ const tableRows = computed(() =>
 
 const columns = [
     { key: "nama_karya", label: "Karya", sortable: true },
-    { key: "logo_preview", label: "Logo" },
-    { key: "tim", label: "Tim", sortable: true },
+    {
+        key: "logo_preview",
+        label: "Logo",
+        formatter: (row: PameranItem) =>
+            row.pameran_logo_url ? "Tersedia" : "Belum ada",
+    },
+    {
+        key: "tim",
+        label: "Tim",
+        sortable: true,
+        formatter: (row: PameranItem) =>
+            row.anggota_tim?.length
+                ? row.anggota_tim
+                      .map((anggota) => {
+                          const nama = anggota.nama ?? "-";
+                          const nim = anggota.nim ? ` (${anggota.nim})` : "";
+                          return `${nama}${nim}`;
+                      })
+                      .join(", ")
+                : "Belum ada anggota tim",
+    },
     { key: "nama_kategori", label: "Kategori", sortable: true },
-    { key: "video_link", label: "Video" },
-    { key: "ringkasan", label: "Ringkasan" },
+    {
+        key: "video_link",
+        label: "Video",
+        formatter: (row: PameranItem) => row.pameran_link_video ?? "Belum ada",
+    },
+    {
+        key: "ringkasan",
+        label: "Ringkasan",
+        formatter: (row: PameranItem) => row.pameran_ringkasan ?? "-",
+    },
     { key: "logo_link", label: "Logo URL" },
 ];
 
@@ -237,7 +264,7 @@ defineOptions({
             :withAction="true"
             :search-keys="['karya', 'peserta']"
             :hidden-columns="['logo_link']"
-            :export-column-keys="columns.map((col) => col.key)"
+            :export-column-keys="columns.filter((col) => col.key !== 'logo_link').map((col) => col.key)"
         >
             <template #toolbar-left>
                 <div class="flex flex-col sm:flex-row gap-2">
@@ -357,13 +384,6 @@ defineOptions({
                         >
                             Preview video tidak tersedia
                         </div>
-                        <a
-                            :href="row.pameran_link_video"
-                            target="_blank"
-                            class="text-center block px-2 py-1 text-[11px] text-slate-600 hover:text-slate-900"
-                        >
-                            View Video
-                        </a>
                     </div>
                     <div
                         v-else

@@ -23,6 +23,7 @@ type TemplateProposal = {
 const props = defineProps<{
     kategoriLanding?: LandingKategori[];
     ketentuanLanding?: string[];
+    panduanTahap2?: string | null;
     templateProposal?: TemplateProposal;
 }>();
 
@@ -69,6 +70,7 @@ onMounted(() => {
                     v-else
                     :categories="props.kategoriLanding"
                     :ketentuan="props.ketentuanLanding"
+                    :panduan-tahap-2="props.panduanTahap2"
                     :template-proposal="props.templateProposal"
                 />
             </div>

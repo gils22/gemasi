@@ -97,11 +97,22 @@ const formatTimelineDate = (value?: string | null) => {
     const date = parseTimelineDate(value);
     if (!date) return "-";
 
-    return date.toLocaleDateString("id-ID", {
-        day: "2-digit",
-        month: "short",
-        year: "numeric",
-    });
+    const months = [
+        "Jan",
+        "Feb",
+        "Mar",
+        "Apr",
+        "Mei",
+        "Jun",
+        "Jul",
+        "Agu",
+        "Sep",
+        "Okt",
+        "Nov",
+        "Des",
+    ];
+
+    return `${String(date.getDate()).padStart(2, "0")} ${months[date.getMonth()]} ${date.getFullYear()}`;
 };
 
 const isEdisiArsip = computed(() => edisiAktif.value?.status === "arsip");

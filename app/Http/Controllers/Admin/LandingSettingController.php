@@ -7,6 +7,7 @@ use App\Models\Edition;
 use App\Models\BobotPenilaianKategori;
 use App\Models\KategoriLomba;
 use App\Models\LandingSetting;
+use App\Models\LandingGalleryItem;
 use App\Models\PanduanLomba;
 use App\Models\TimelineLomba;
 use Illuminate\Http\Request;
@@ -66,6 +67,19 @@ class LandingSettingController extends Controller
                 'preview_url' => route('landing.gallery.preview', ['path' => $path]),
             ];
         }, $items)));
+    }
+
+    private function mapGalleryItems($items): array
+    {
+        return collect($items)->map(function (LandingGalleryItem $item) {
+            return [
+                'id' => $item->id,
+                'path' => $item->path,
+                'name' => $item->name ?: basename($item->path),
+                'url' => Storage::disk('public')->url($item->path),
+                'preview_url' => route('landing.gallery.preview', ['path' => $item->path]),
+            ];
+        })->values()->all();
     }
 
     private function decodeKetentuan(?string $raw): array
@@ -138,6 +152,9 @@ class LandingSettingController extends Controller
             );
         }
         $edisi = $edisi ?? $this->resolveEdisiAktif();
+        $galleryItems = LandingGalleryItem::query()
+            ->orderBy('sort_order')
+            ->get();
 
         $kategori = collect();
         $timeline = collect();
@@ -191,14 +208,19 @@ class LandingSettingController extends Controller
                 'hero_title' => $setting->hero_title,
                 'hero_subtitle' => $setting->hero_subtitle,
                 'about_text' => $setting->about_text,
+                'navbar_logo_url' => $setting->navbar_logo_path ? route('landing.navbar.logo.preview') : null,
+                'navbar_logo_name' => $setting->navbar_logo_nama_asli,
                 'video_file_url' => $setting->video_path ? Storage::disk('public')->url($setting->video_path) : null,
                 'video_file_name' => $setting->video_path ? basename($setting->video_path) : null,
                 'video_url' => $setting->video_url,
                 'login_carousel_items' => $this->normalizeCarouselItems($setting->login_carousel_items ?? []),
-                'gallery_items' => $this->normalizeGalleryItems($setting->gallery_items ?? []),
+                'gallery_items' => $this->mapGalleryItems(
+                    $galleryItems
+                ),
                 'cta_badge' => $setting->cta_badge,
                 'cta_label' => $setting->cta_label,
                 'cta_url' => $setting->cta_url,
+                'pameran_url' => $setting->pameran_url,
                 'faq_items' => $setting->faq_items ?? [],
             ] : null,
             'daftarEdisi' => $daftarEdisi,
@@ -225,19 +247,26 @@ class LandingSettingController extends Controller
             'hero_title' => 'nullable|string|max:255',
             'hero_subtitle' => 'nullable|string|max:255',
             'about_text' => 'nullable|string|max:5000',
+            // SVG tidak selalu lolos rule image karena bukan raster image.
+            'navbar_logo' => 'nullable|file|mimes:jpg,jpeg,png,webp,svg|max:4096',
             'video_file' => 'nullable|file|mimes:mp4,webm,ogg,mov|max:51200',
             'video_url' => 'nullable|string|max:255',
             'login_carousel_files' => 'nullable|array',
             'login_carousel_files.*' => 'file|image|mimes:jpg,jpeg,png,webp|max:10240',
             'login_carousel_remove_paths' => 'nullable|array',
             'login_carousel_remove_paths.*' => 'string|max:255',
+            'login_carousel_order' => 'nullable|array',
+            'login_carousel_order.*' => 'string|max:255',
             'gallery_files' => 'nullable|array',
             'gallery_files.*' => 'file|image|mimes:jpg,jpeg,png,webp|max:10240',
             'gallery_remove_paths' => 'nullable|array',
             'gallery_remove_paths.*' => 'string|max:255',
+            'gallery_order' => 'nullable|array',
+            'gallery_order.*' => 'string|max:255',
             'cta_badge' => 'nullable|string|max:255',
             'cta_label' => 'nullable|string|max:255',
             'cta_url' => 'nullable|string|max:255',
+            'pameran_url' => 'nullable|url|max:255',
             'faq_items' => 'nullable|array',
             'faq_items.*.q' => 'required_with:faq_items|string|max:255',
             'faq_items.*.a' => 'required_with:faq_items|string|max:1000',
@@ -245,7 +274,9 @@ class LandingSettingController extends Controller
 
         $setting = LandingSetting::query()->firstOrCreate(['id' => 1]);
         $carouselItems = $this->normalizeCarouselItems($setting->login_carousel_items ?? []);
-        $galleryItems = $this->normalizeGalleryItems($setting->gallery_items ?? []);
+        $galleryItems = LandingGalleryItem::query()
+            ->orderBy('sort_order')
+            ->get();
         $removePaths = array_values(array_filter((array) ($data['login_carousel_remove_paths'] ?? [])));
         if ($removePaths) {
             $carouselItems = array_values(array_filter($carouselItems, function ($item) use ($removePaths) {
@@ -273,31 +304,60 @@ class LandingSettingController extends Controller
             ];
         }
 
-        $galleryRemovePaths = array_values(array_filter((array) ($data['gallery_remove_paths'] ?? [])));
-        if ($galleryRemovePaths) {
-            $galleryItems = array_values(array_filter($galleryItems, function ($item) use ($galleryRemovePaths) {
-                return !in_array($item['path'] ?? '', $galleryRemovePaths, true);
-            }));
+        $carouselOrder = array_values(array_filter((array) ($data['login_carousel_order'] ?? [])));
+        if ($carouselOrder) {
+            $orderMap = array_flip($carouselOrder);
+            usort($carouselItems, function ($first, $second) use ($orderMap) {
+                $firstPosition = $orderMap[$first['path'] ?? ''] ?? PHP_INT_MAX;
+                $secondPosition = $orderMap[$second['path'] ?? ''] ?? PHP_INT_MAX;
 
-            foreach ($galleryRemovePaths as $path) {
-                Storage::disk('public')->delete($path);
-            }
+                return $firstPosition <=> $secondPosition;
+            });
         }
 
-        $galleryFiles = array_values(array_filter(array_merge(
-            (array) $request->file('gallery_files', []),
-            (array) data_get($request->allFiles(), 'gallery_files', []),
+        $galleryRemovePaths = array_values(array_unique(array_filter(
+            (array) ($data['gallery_remove_paths'] ?? [])
         )));
+        if ($galleryRemovePaths) {
+            LandingGalleryItem::query()
+                ->whereIn('path', $galleryRemovePaths)
+                ->get()
+                ->each(function (LandingGalleryItem $item) {
+                    Storage::disk('public')->delete($item->path);
+                    $item->delete();
+                });
+
+            $galleryItems = $galleryItems->filter(function (LandingGalleryItem $item) use ($galleryRemovePaths) {
+                return !in_array($item->path, $galleryRemovePaths, true);
+            });
+            $galleryItems = $galleryItems->values();
+        }
+
+        $galleryFiles = array_values(array_filter(
+            (array) $request->file('gallery_files', [])
+        ));
         foreach ($galleryFiles as $uploadedImage) {
             if (!$uploadedImage) {
                 continue;
             }
 
             $path = $uploadedImage->store('landing-gallery', 'public');
-            $galleryItems[] = [
+            $galleryItems->push(LandingGalleryItem::create([
+                'edisi_lomba_id' => null,
                 'path' => $path,
                 'name' => $uploadedImage->getClientOriginalName(),
-            ];
+                'sort_order' => $galleryItems->count(),
+            ]));
+        }
+
+        $galleryOrder = array_values(array_filter((array) ($data['gallery_order'] ?? [])));
+        if ($galleryOrder) {
+            $orderMap = array_flip($galleryOrder);
+            $galleryItems->each(function (LandingGalleryItem $item) use ($orderMap) {
+                if (isset($orderMap[$item->path])) {
+                    $item->update(['sort_order' => $orderMap[$item->path]]);
+                }
+            });
         }
 
         if ($request->hasFile('video_file')) {
@@ -309,25 +369,47 @@ class LandingSettingController extends Controller
             $setting->video_path = $uploadedVideo->store('landing-video', 'public');
         }
 
+        if ($request->hasFile('navbar_logo')) {
+            if ($setting->navbar_logo_path) {
+                Storage::disk('public')->delete($setting->navbar_logo_path);
+            }
+
+            $uploadedLogo = $request->file('navbar_logo');
+            $setting->navbar_logo_path = $uploadedLogo->store('landing-navbar', 'public');
+            $setting->navbar_logo_nama_asli = $uploadedLogo->getClientOriginalName();
+            $setting->navbar_logo_mime_type = $uploadedLogo->getClientMimeType();
+        }
+
         $setting->update([
             'landing_edisi_lomba_id' => $data['landing_edisi_lomba_id'] ?? null,
             'hero_badge' => $data['hero_badge'] ?? null,
             'hero_title' => $data['hero_title'] ?? null,
             'hero_subtitle' => $data['hero_subtitle'] ?? null,
             'about_text' => $data['about_text'] ?? null,
+            'navbar_logo_path' => $setting->navbar_logo_path,
+            'navbar_logo_nama_asli' => $setting->navbar_logo_nama_asli,
+            'navbar_logo_mime_type' => $setting->navbar_logo_mime_type,
             'video_url' => $request->hasFile('video_file')
                 ? null
                 : ($data['video_url'] ?? null),
             'video_path' => $setting->video_path,
             'login_carousel_items' => $carouselItems,
-            'gallery_items' => $galleryItems,
             'cta_badge' => $data['cta_badge'] ?? null,
             'cta_label' => $data['cta_label'] ?? null,
             'cta_url' => $data['cta_url'] ?? null,
+            'pameran_url' => $data['pameran_url'] ?? null,
             'faq_items' => $data['faq_items'] ?? [],
         ]);
 
         return redirect()->back()->with('success', 'Pengaturan landing diperbarui.');
+    }
+
+    public function destroyGalleryItem(LandingGalleryItem $galleryItem)
+    {
+        Storage::disk('public')->delete($galleryItem->path);
+        $galleryItem->delete();
+
+        return redirect()->back()->with('success', 'Gambar gallery dihapus.');
     }
 
     public function previewVideo(): StreamedResponse

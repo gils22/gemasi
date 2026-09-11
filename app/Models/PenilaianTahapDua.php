@@ -12,6 +12,7 @@ class PenilaianTahapDua extends Model
         'edisi_lomba_id',
         'karya_peserta_id',
         'juri_id',
+        'juri_nama',
         'rincian_nilai',
         'total_nilai',
         'catatan',

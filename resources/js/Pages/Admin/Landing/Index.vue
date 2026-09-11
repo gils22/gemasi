@@ -17,6 +17,8 @@ type LandingSetting = {
     hero_title: string | null;
     hero_subtitle: string | null;
     about_text: string | null;
+    navbar_logo_url?: string | null;
+    navbar_logo_name?: string | null;
     video_file_url?: string | null;
     video_file_name?: string | null;
     video_url: string | null;
@@ -35,7 +37,9 @@ type LandingSetting = {
     cta_badge: string | null;
     cta_label: string | null;
     cta_url: string | null;
+    pameran_url: string | null;
     faq_items: Array<{ q: string; a: string }>;
+    navbar_logo?: File | null;
     video_file?: File | null;
     login_carousel_files?: File[];
     login_carousel_remove_paths?: string[];
@@ -68,11 +72,6 @@ type BobotLanding = {
     kriteria: Array<{ nama: string; poin: number; deskripsi?: string }>;
 };
 
-type TemplateProposal = {
-    nama: string | null;
-    url: string;
-};
-
 type LandingEdition = {
     id: number;
     nama: string;
@@ -87,7 +86,6 @@ const page = usePage<
         kategoriLanding?: LandingKategori[];
         bobotLanding?: BobotLanding[];
         ketentuanLanding?: string[];
-        templateProposal?: TemplateProposal | null;
         timelineLanding?: LandingTimeline[];
         daftarEdisi?: LandingEdition[];
         edisiLanding?: LandingEdition | null;
@@ -100,6 +98,8 @@ const form = ref<LandingSetting>({
     hero_title: "",
     hero_subtitle: "",
     about_text: "",
+    navbar_logo_url: "",
+    navbar_logo_name: "",
     video_file_url: "",
     video_url: "",
     login_carousel_items: [],
@@ -107,6 +107,7 @@ const form = ref<LandingSetting>({
     cta_badge: "",
     cta_label: "",
     cta_url: "",
+    pameran_url: "https://",
     faq_items: [],
     video_file: null,
     login_carousel_files: [],
@@ -118,15 +119,14 @@ const form = ref<LandingSetting>({
 const kategori = computed(() => page.props.kategoriLanding ?? []);
 const bobotLanding = computed(() => page.props.bobotLanding ?? []);
 const ketentuanLanding = computed(() => page.props.ketentuanLanding ?? []);
-const templateProposal = computed(() => page.props.templateProposal ?? null);
 const timeline = computed(() => page.props.timelineLanding ?? []);
 const daftarEdisi = computed(() => page.props.daftarEdisi ?? []);
 const edisiLanding = computed(() => page.props.edisiLanding ?? null);
 const submitting = ref(false);
 const activeTab = ref<"manual" | "carousel" | "gallery" | "data">("manual");
-const activeDataTab = ref<
-    "kategori" | "bobot" | "ketentuan" | "template" | "timeline"
->("kategori");
+const activeDataTab = ref<"kategori" | "bobot" | "ketentuan" | "timeline">(
+    "kategori",
+);
 
 const hydrate = () => {
     const data = page.props.landing;
@@ -136,6 +136,8 @@ const hydrate = () => {
         hero_title: data?.hero_title ?? "",
         hero_subtitle: data?.hero_subtitle ?? "",
         about_text: data?.about_text ?? "",
+        navbar_logo_url: data?.navbar_logo_url ?? "",
+        navbar_logo_name: data?.navbar_logo_name ?? "",
         video_file_url: data?.video_file_url ?? "",
         video_file_name: data?.video_file_name ?? "",
         video_url: data?.video_url ?? "",
@@ -144,6 +146,7 @@ const hydrate = () => {
         cta_badge: data?.cta_badge ?? "",
         cta_label: data?.cta_label ?? "",
         cta_url: data?.cta_url ?? "",
+        pameran_url: data?.pameran_url ?? "https://",
         faq_items: data?.faq_items?.map((item) => ({ ...item })) ?? [],
         video_file: null,
         login_carousel_files: [],
@@ -199,9 +202,15 @@ const simpan = () => {
     form.value.login_carousel_remove_paths?.forEach((path, index) => {
         payload.append(`login_carousel_remove_paths[${index}]`, path);
     });
+    form.value.login_carousel_items.forEach((item, index) => {
+        if (item.path) {
+            payload.append(`login_carousel_order[${index}]`, item.path);
+        }
+    });
     payload.append("cta_badge", form.value.cta_badge ?? "");
     payload.append("cta_label", form.value.cta_label ?? "");
     payload.append("cta_url", form.value.cta_url ?? "");
+    payload.append("pameran_url", form.value.pameran_url ?? "");
     form.value.faq_items
         .filter((item) => item.q.trim() || item.a.trim())
         .forEach((item, index) => {
@@ -213,12 +222,21 @@ const simpan = () => {
         payload.append("video_file", form.value.video_file);
     }
 
+    if (form.value.navbar_logo) {
+        payload.append("navbar_logo", form.value.navbar_logo);
+    }
+
     form.value.login_carousel_files?.forEach((file) => {
         payload.append("login_carousel_files[]", file);
     });
 
     form.value.gallery_remove_paths?.forEach((path, index) => {
         payload.append(`gallery_remove_paths[${index}]`, path);
+    });
+    form.value.gallery_items.forEach((item, index) => {
+        if (item.path) {
+            payload.append(`gallery_order[${index}]`, item.path);
+        }
     });
     form.value.gallery_files?.forEach((file) => {
         payload.append("gallery_files[]", file);
@@ -238,7 +256,7 @@ const tabButtonClass = (tab: "manual" | "carousel" | "gallery" | "data") =>
         : "border-slate-200 bg-white text-slate-600 hover:border-slate-300";
 
 const dataTabButtonClass = (
-    tab: "kategori" | "bobot" | "ketentuan" | "template" | "timeline",
+    tab: "kategori" | "bobot" | "ketentuan" | "timeline",
 ) =>
     activeDataTab.value === tab
         ? "border-indigo-200 bg-indigo-50 text-indigo-700"
@@ -294,7 +312,7 @@ defineOptions({
             </div>
         </div>
 
-        <div class="mx-auto w-full max-w-6xl space-y-6">
+        <div class="mx-auto w-full max-w-none space-y-6">
             <div v-if="activeTab === 'manual'">
                 <LandingContentTab
                     :form="form"
@@ -308,7 +326,9 @@ defineOptions({
             </div>
 
             <div v-else-if="activeTab === 'gallery'">
-                <LandingGalleryTab :form="form" />
+                <LandingGalleryTab
+                    :form="form"
+                />
             </div>
 
             <div v-else>
@@ -319,7 +339,6 @@ defineOptions({
                     :kategori="kategori"
                     :bobot-landing="bobotLanding"
                     :ketentuan-landing="ketentuanLanding"
-                    :template-proposal="templateProposal"
                     :timeline="timeline"
                     :tab-class="dataTabButtonClass"
                 />

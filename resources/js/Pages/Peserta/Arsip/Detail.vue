@@ -5,7 +5,7 @@ import DashboardLayout from "@/Layouts/DashboardLayout.vue";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { ArrowLeft, Pencil, Trophy, Users } from "lucide-vue-next";
+import { ArrowLeft, Trophy, Users, Star, SquarePen } from "lucide-vue-next";
 import PameranModal from "@/Pages/Peserta/Pameran/PameranModal.vue";
 import { toast } from "vue-sonner";
 import type { PageProps } from "@/types/inertia";
@@ -17,6 +17,7 @@ type DetailKarya = {
     edisi_label: string;
     status_tampilan: string;
     is_juara?: boolean;
+    is_favorit?: boolean;
     is_nominasi?: boolean;
     peringkat?: number | null;
     wa_ketua?: string | null;
@@ -67,8 +68,6 @@ const lampiranTambahan = computed(() => {
         })
         .filter((item) => item.url.length > 0);
 });
-const activeTab = ref<"lampiran" | "pameran">("lampiran");
-
 const editOpen = ref(false);
 const modalAttempt = ref(false);
 const state = reactive({
@@ -158,25 +157,43 @@ const labelJuara = computed(() => {
 
         <Card class="border-slate-200">
             <CardHeader class="space-y-3">
-                <div class="flex flex-wrap items-center gap-2">
-                    <Badge class="bg-slate-100 text-slate-700">
-                        {{ karya.edisi_label }}
-                    </Badge>
-                    <Badge v-if="karya.is_juara" class="bg-violet-50 text-violet-700">
-                        <Trophy class="mr-1 h-3.5 w-3.5" />
-                        {{ labelJuara }}
-                    </Badge>
-                    <Badge v-else-if="karya.is_nominasi" class="bg-sky-50 text-sky-700">
-                        Lolos Nominasi
-                    </Badge>
-                    <Badge v-else class="bg-rose-50 text-rose-700">
-                        Tidak lolos nominasi
-                    </Badge>
+                <div class="min-w-0 space-y-3">
+                    <div class="flex items-start justify-between gap-3">
+                        <div class="flex min-w-0 flex-wrap items-center gap-2">
+                        <Badge class="bg-slate-100 text-slate-700">
+                            {{ karya.edisi_label }}
+                        </Badge>
+                        <Badge v-if="karya.is_juara" class="bg-violet-50 text-violet-700">
+                            <Trophy class="mr-1 h-3.5 w-3.5" />
+                            {{ labelJuara }}
+                        </Badge>
+                        <Badge v-if="karya.is_favorit" class="bg-amber-50 text-amber-700">
+                            <Star class="mr-1 h-3.5 w-3.5 fill-current" />
+                            Karya Favorit
+                        </Badge>
+                        <Badge v-else-if="karya.is_nominasi" class="bg-sky-50 text-sky-700">
+                            Lolos Nominasi
+                        </Badge>
+                        <Badge v-else class="bg-rose-50 text-rose-700">
+                            Tidak lolos nominasi
+                        </Badge>
+                        </div>
+                        <Button
+                            v-if="karya.is_juara"
+                            type="button"
+                            variant="default"
+                            class="shrink-0"
+                            @click="openEdit"
+                        >
+                            <SquarePen class="mr-2 h-4 w-4" />
+                            Pameran Karya
+                        </Button>
+                    </div>
+                    <CardTitle class="text-xl text-slate-900">
+                        {{ karya.nama_karya }}
+                    </CardTitle>
+                    <p class="text-sm text-slate-600">{{ karya.nama_kategori }}</p>
                 </div>
-                <CardTitle class="text-xl text-slate-900">
-                    {{ karya.nama_karya }}
-                </CardTitle>
-                <p class="text-sm text-slate-600">{{ karya.nama_kategori }}</p>
             </CardHeader>
 
             <CardContent class="space-y-6">
@@ -273,118 +290,6 @@ const labelJuara = computed(() => {
                     <p v-else class="text-sm text-slate-500">Belum ada anggota tim.</p>
                 </div>
 
-                <div class="grid w-full grid-cols-2 gap-2">
-                    <Button
-                        type="button"
-                        variant="outline"
-                        :class="activeTab === 'lampiran' ? 'border-indigo-200 bg-indigo-50 text-indigo-700' : ''"
-                        @click="activeTab = 'lampiran'"
-                    >
-                        Lampiran
-                    </Button>
-                    <Button
-                        type="button"
-                        variant="outline"
-                        :class="activeTab === 'pameran' ? 'border-indigo-200 bg-indigo-50 text-indigo-700' : ''"
-                        @click="activeTab = 'pameran'"
-                    >
-                        Pameran Karya
-                    </Button>
-                </div>
-
-                <div v-if="activeTab === 'lampiran'" class="mt-4">
-                    <Card class="border-slate-200">
-                        <CardHeader>
-                            <CardTitle class="text-base">Lampiran</CardTitle>
-                        </CardHeader>
-                        <CardContent>
-                            <div v-if="karya.lampiran?.length" class="space-y-2">
-                                <a
-                                    v-for="lampiran in karya.lampiran"
-                                    :key="lampiran.id"
-                                    :href="lampiran.url"
-                                    target="_blank"
-                                    class="block rounded-lg border border-slate-200 px-3 py-2 text-sm text-indigo-600 hover:bg-slate-50"
-                                >
-                                    {{ lampiran.nama_asli ?? "Lampiran" }}
-                                </a>
-                            </div>
-                            <p v-else class="text-sm text-slate-500">
-                                Belum ada lampiran.
-                            </p>
-                        </CardContent>
-                    </Card>
-                </div>
-
-                <div v-else class="mt-4">
-                    <Card class="border-slate-200">
-                        <CardHeader class="flex flex-row items-center justify-between gap-3">
-                            <CardTitle class="text-base">Pameran Karya</CardTitle>
-                            <Button
-                                v-if="karya.is_juara"
-                                type="button"
-                                variant="outline"
-                                size="sm"
-                                @click="openEdit"
-                            >
-                                <Pencil class="mr-2 h-4 w-4" />
-                                Edit
-                            </Button>
-                        </CardHeader>
-                        <CardContent class="space-y-3">
-                            <div
-                                v-if="karya.is_nominasi && !karya.is_juara && !karya.pameran_submitted_at"
-                                class="rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-800"
-                            >
-                                Tidak mengumpulkan pameran karya.
-                            </div>
-
-                            <div
-                                v-else-if="karya.is_juara || karya.pameran_submitted_at"
-                                class="space-y-3"
-                            >
-                                <div class="grid gap-3 sm:grid-cols-2">
-                                    <div class="rounded-lg border border-slate-200 p-4">
-                                        <p class="text-xs text-slate-500">Logo</p>
-                                        <p class="mt-1 font-medium text-slate-900">
-                                            {{ karya.pameran_logo_name ?? "-" }}
-                                        </p>
-                                    </div>
-                                    <div class="rounded-lg border border-slate-200 p-4">
-                                        <p class="text-xs text-slate-500">Waktu submit</p>
-                                        <p class="mt-1 font-medium text-slate-900">
-                                            {{ karya.pameran_submitted_at ?? "-" }}
-                                        </p>
-                                    </div>
-                                </div>
-                                <div class="rounded-lg border border-slate-200 p-4 space-y-2">
-                                    <p class="text-sm text-slate-600">
-                                        Link video:
-                                        <a
-                                            v-if="karya.pameran_link_video"
-                                            :href="karya.pameran_link_video"
-                                            target="_blank"
-                                            class="font-medium text-indigo-600 hover:underline"
-                                        >
-                                            Buka tautan
-                                        </a>
-                                        <span v-else class="font-medium text-slate-900">-</span>
-                                    </p>
-                                    <p class="text-sm text-slate-600">
-                                        Ringkasan:
-                                        <span class="font-medium text-slate-900">
-                                            {{ karya.pameran_ringkasan ?? "-" }}
-                                        </span>
-                                    </p>
-                                </div>
-                            </div>
-
-                            <p v-else class="text-sm text-slate-500">
-                                Data pameran belum tersedia.
-                            </p>
-                        </CardContent>
-                    </Card>
-                </div>
             </CardContent>
         </Card>
 

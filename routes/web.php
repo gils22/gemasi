@@ -51,6 +51,7 @@ Route::get('/juara', [LandingController::class, 'juara'])->name('landing.juara')
 Route::get('/juara/{id}', [LandingController::class, 'juaraDetail'])->name('landing.juara.detail');
 Route::get('/juara/logo/{karya}', [LandingController::class, 'previewJuaraLogo'])->name('landing.juara.logo.preview');
 Route::get('/landing/video/preview', [LandingController::class, 'previewMotionGraphicVideo'])->name('landing.motion.video.preview');
+Route::get('/landing/logo/preview', [LandingController::class, 'previewNavbarLogo'])->name('landing.navbar.logo.preview');
 Route::get('/landing/carousel/{path}', [LandingController::class, 'previewCarouselImage'])
     ->where('path', '.*')
     ->name('landing.carousel.preview');
@@ -375,6 +376,8 @@ Route::middleware(['auth', 'role:admin'])
             ->name('admin.edisi.index');
         Route::post('/edisi-lomba', [EdisiLombaController::class, 'store'])
             ->name('admin.edisi.store');
+        Route::post('/edisi-lomba/clone', [EdisiLombaController::class, 'clone'])
+            ->name('admin.edisi.clone');
         Route::put('/edisi-lomba/{edisi}', [EdisiLombaController::class, 'update'])
             ->name('admin.edisi.update');
         Route::post('/edisi-lomba/{edisi}/aktifkan', [EdisiLombaController::class, 'aktifkan'])
@@ -491,6 +494,8 @@ Route::middleware(['auth', 'role:admin'])
             ->name('admin.landing.index');
         Route::put('/landing', [LandingSettingController::class, 'update'])
             ->name('admin.landing.update');
+        Route::delete('/landing/gallery/{galleryItem}', [LandingSettingController::class, 'destroyGalleryItem'])
+            ->name('admin.landing.gallery.destroy');
         Route::get('/landing/video/preview', [LandingSettingController::class, 'previewVideo'])
             ->name('admin.landing.video.preview');
 

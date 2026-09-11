@@ -25,6 +25,25 @@ const isFilled = (value: unknown) =>
         .trim()
         .length > 0;
 
+const formatNama = (value: string) =>
+    value
+        .trim()
+        .replace(/\s+/g, " ")
+        .toLocaleLowerCase("id-ID")
+        .replace(/(^|\s)\S/g, (character) => character.toLocaleUpperCase("id-ID"));
+
+const formatNamaPembimbing = () => {
+    if (!props.readOnly) {
+        props.form.dosenPembimbing.nama = formatNama(props.form.dosenPembimbing.nama);
+    }
+};
+
+const formatNamaAnggota = (index: number) => {
+    if (!props.readOnly) {
+        props.form.anggotaTim[index].nama = formatNama(props.form.anggotaTim[index].nama);
+    }
+};
+
 const pembimbingTerisi = computed(
     () =>
         isFilled(props.form.dosenPembimbing.nik) &&
@@ -204,7 +223,10 @@ const hapusAnggota = (index: number) => {
                             :class="['bg-white select-text', pembimbingErrors.nama ? 'border-rose-500 ring-rose-500' : '']"
                             :readonly="readOnly"
                             placeholder="Nama"
-                            @blur="touchedPembimbing.nama = true"
+                            @blur="
+                                touchedPembimbing.nama = true;
+                                formatNamaPembimbing()
+                            "
                             @input="touchedPembimbing.nama = true"
                         />
                         <p v-if="pembimbingErrors.nama" class="mt-1 text-xs text-rose-600">
@@ -285,7 +307,10 @@ const hapusAnggota = (index: number) => {
                             :class="['bg-white select-text', anggotaErrors[index]?.nama ? 'border-rose-500 ring-rose-500' : '']"
                             :readonly="readOnly"
                             placeholder="Nama"
-                            @blur="touchedAnggota[index].nama = true"
+                            @blur="
+                                touchedAnggota[index].nama = true;
+                                formatNamaAnggota(index)
+                            "
                             @input="touchedAnggota[index].nama = true"
                         />
                         <p v-if="anggotaErrors[index]?.nama" class="mt-1 text-xs text-rose-600">

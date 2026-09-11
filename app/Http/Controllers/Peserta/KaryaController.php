@@ -58,7 +58,7 @@ class KaryaController extends Controller
     {
         return collect($anggotaTim)
             ->map(function ($anggota, $index) {
-                $nama = trim((string) ($anggota['nama'] ?? ''));
+                $nama = $this->formatNama((string) ($anggota['nama'] ?? ''));
                 $email = strtolower(trim((string) ($anggota['email'] ?? '')));
                 $peran = trim((string) ($anggota['peran'] ?? ''));
                 $nim = trim((string) ($anggota['nim'] ?? ''));
@@ -72,6 +72,25 @@ class KaryaController extends Controller
             })
             ->values()
             ->all();
+    }
+
+    private function formatNama(string $value): string
+    {
+        $value = preg_replace('/\s+/', ' ', trim($value)) ?? trim($value);
+        return mb_convert_case($value, MB_CASE_TITLE, 'UTF-8');
+    }
+
+    private function normalizeDosenPembimbing(?array $dosen): ?array
+    {
+        if (!$dosen) {
+            return $dosen;
+        }
+
+        if (array_key_exists('nama', $dosen)) {
+            $dosen['nama'] = $this->formatNama((string) $dosen['nama']);
+        }
+
+        return $dosen;
     }
 
     private function validateAnggotaTim(array $anggotaTim): void
@@ -174,7 +193,7 @@ class KaryaController extends Controller
         }
 
         if (array_key_exists('dosenPembimbing', $validated)) {
-            $karya->dosen_pembimbing = $validated['dosenPembimbing'] ?? null;
+            $karya->dosen_pembimbing = $this->normalizeDosenPembimbing($validated['dosenPembimbing'] ?? null);
         }
 
         if (array_key_exists('anggotaTim', $validated)) {
@@ -198,12 +217,11 @@ class KaryaController extends Controller
 
     private function resolveEdisiAktifOrFail(): Edition
     {
-        $tahunSekarang = (int) now()->format('Y');
-        $edisi = Edition::query()->where('status', 'aktif')->first()
-            ?? Edition::query()->where('aktif', true)->first()
-            ?? Edition::query()->where('status', '!=', 'arsip')->where('tahun', $tahunSekarang)->first()
-            ?? Edition::query()->where('status', '!=', 'arsip')->orderByDesc('tahun')->first()
-            ?? Edition::query()->orderByDesc('tahun')->first();
+        $edisi = Edition::query()
+            ->whereIn('status', ['aktif', 'arsip'])
+            ->orderByRaw("CASE WHEN status = 'aktif' THEN 0 ELSE 1 END")
+            ->orderByDesc('tahun')
+            ->first();
 
         abort_if(!$edisi, 500, 'Edisi aktif belum tersedia.');
         session(['edisi_aktif_id' => $edisi->id]);
@@ -428,7 +446,7 @@ class KaryaController extends Controller
             })
             ->whereNull('archived_at')
             ->whereHas('edisi', function ($query) {
-                $query->where('status', '!=', 'arsip');
+                $query->where('status', 'aktif');
             })
             ->orderByDesc('updated_at')
             ->get()
@@ -444,7 +462,9 @@ class KaryaController extends Controller
                 'nama_ketua' => $ketua['nama'] ?? null,
                 'status_tampilan' => $item->status === 'submitted' ? 'Lengkap' : 'Tahap 1 tersimpan',
                 'updated_at' => optional($item->updated_at)->toDateTimeString(),
-                'edisi' => optional($item->edisi)->nama,
+                'edisi' => optional($item->edisi)->nama
+                    ? optional($item->edisi)->nama . ' (' . optional($item->edisi)->tahun . ')'
+                    : null,
                 'dapat_dikelola' => $pendaftaranDibuka
                     && ((int) $item->edisi_lomba_id === (int) $edisiAktif->id)
                     && (int) $item->user_id === (int) $request->user()->id,
@@ -462,7 +482,16 @@ class KaryaController extends Controller
                         [$userEmail],
                     );
             })
-            ->whereNotNull('archived_at')
+            ->where(function ($query) {
+                $query->whereHas('edisi', function ($q) {
+                    $q->whereIn('status', ['aktif', 'arsip']);
+                })->where(function ($q) {
+                    $q->whereNotNull('archived_at')
+                        ->orWhereHas('edisi', function ($edisiQuery) {
+                            $edisiQuery->where('status', 'arsip');
+                        });
+                });
+            })
             ->orderByDesc('archived_at')
             ->get()
             ->map(function ($item) use ($edisiAktif, $pendaftaranDibuka, $request) {
@@ -476,8 +505,10 @@ class KaryaController extends Controller
                     'jumlah_anggota_tim' => $anggota->count(),
                     'nama_ketua' => $ketua['nama'] ?? null,
                     'status_tampilan' => 'Diarsipkan',
-                    'updated_at' => optional($item->archived_at)->toDateTimeString(),
-                    'edisi' => optional($item->edisi)->nama,
+                    'updated_at' => optional($item->archived_at ?? $item->updated_at)->toDateTimeString(),
+                    'edisi' => optional($item->edisi)->nama
+                        ? optional($item->edisi)->nama . ' (' . optional($item->edisi)->tahun . ')'
+                        : null,
                     'dapat_dikelola' => $pendaftaranDibuka
                         && ((int) $item->edisi_lomba_id === (int) $edisiAktif->id)
                         && (int) $item->user_id === (int) $request->user()->id,
@@ -715,7 +746,7 @@ class KaryaController extends Controller
                 'nama_kategori' => $validated['kategori'],
                 'nama_karya' => $validated['namaKarya'],
                 'wa_ketua' => $validated['waKetua'],
-                'dosen_pembimbing' => $validated['dosenPembimbing'] ?? null,
+                'dosen_pembimbing' => $this->normalizeDosenPembimbing($validated['dosenPembimbing'] ?? null),
                 'anggota_tim' => $validated['anggotaTim'],
                 'link_tambahan' => $validated['linkTambahan'] ?? [],
                 'status' => 'submitted',

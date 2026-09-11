@@ -17,7 +17,7 @@ import {
     TooltipProvider,
     TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { Eye, Users, Trophy } from "lucide-vue-next";
+import { Eye, Users, Trophy, Star } from "lucide-vue-next";
 import type { PageProps } from "@/types/inertia";
 
 type ArsipKaryaItem = {
@@ -42,10 +42,12 @@ type ArsipKaryaItem = {
     jumlah_anggota_tim: number;
     nama_ketua: string | null;
     status_tampilan: string;
+    status: string | null;
     updated_at: string | null;
     edisi_label: string;
     edisi_id: number;
     is_juara?: boolean;
+    is_favorit?: boolean;
     is_nominasi?: boolean;
     peringkat?: number | null;
     anggota_tim?: Array<{
@@ -84,6 +86,22 @@ const labelJuara = (peringkat?: number | null) => {
     if (peringkat === 2) return "Juara 2";
     if (peringkat === 3) return "Juara 3";
     return "Juara";
+};
+
+const statusLabel = (item: ArsipKaryaItem) => {
+    if (item.is_juara) return labelJuara(item.peringkat);
+    if (item.is_nominasi) return "Lolos Nominasi";
+    if (item.status === "submitted") return "Submitted";
+    if (item.status === "draft") return "Draft";
+    return "Karya";
+};
+
+const statusClass = (item: ArsipKaryaItem) => {
+    if (item.is_juara) return "bg-violet-50 text-violet-700";
+    if (item.is_nominasi) return "bg-sky-50 text-sky-700";
+    if (item.status === "submitted") return "bg-emerald-50 text-emerald-700";
+    if (item.status === "draft") return "bg-amber-50 text-amber-700";
+    return "bg-slate-100 text-slate-700";
 };
 
 const openKaryaDetail = (item: ArsipKaryaItem) => {
@@ -164,28 +182,22 @@ const filterEdisi = (value: string) => {
                                     {{ item.nama_kategori }}
                                 </p>
                             </div>
-                            <div class="flex flex-col items-end gap-2">
+                            <div class="flex flex-wrap items-center justify-end gap-2">
                                 <Badge
-                                    :class="
-                                        item.status_tampilan === 'Lengkap'
-                                            ? 'bg-emerald-50 text-emerald-700'
-                                            : 'bg-amber-50 text-amber-700'
-                                    "
+                                    :class="statusClass(item)"
                                 >
-                                    {{ item.status_tampilan }}
+                                    <Trophy
+                                        v-if="item.is_juara"
+                                        class="mr-1 h-3.5 w-3.5"
+                                    />
+                                    {{ statusLabel(item) }}
                                 </Badge>
                                 <Badge
-                                    v-if="item.is_juara"
-                                    class="bg-violet-50 text-violet-700"
+                                    v-if="item.is_favorit"
+                                    class="bg-amber-50 text-amber-700"
                                 >
-                                    <Trophy class="mr-1 h-3.5 w-3.5" />
-                                    {{ labelJuara(item.peringkat) }}
-                                </Badge>
-                                <Badge
-                                    v-else-if="item.is_nominasi"
-                                    class="bg-sky-50 text-sky-700"
-                                >
-                                    Lolos Nominasi
+                                    <Star class="mr-1 h-3.5 w-3.5 fill-current" />
+                                    Karya Favorit
                                 </Badge>
                             </div>
                         </div>

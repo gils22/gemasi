@@ -59,6 +59,7 @@ const page = usePage<
             email: string | null;
             status?: string;
             total_nilai?: number | null;
+            historis?: boolean;
         }[];
         selectedJuriId?: number | null;
         gemasiAktifLabel: string;
@@ -70,6 +71,12 @@ const isPrivileged = computed(() => role.value === "admin");
 const routePrefix = computed(() => (isPrivileged.value ? "/admin" : "/juri"));
 const juriOptions = computed(() => page.props.juriOptions ?? []);
 const selectedJuriId = ref<number | null>(page.props.selectedJuriId ?? null);
+const selectedJuri = computed(() =>
+    juriOptions.value.find((juri) => juri.id === selectedJuriId.value),
+);
+const selectedJuriHistoris = computed(
+    () => selectedJuri.value?.historis === true,
+);
 const infoTerbuka = ref(false);
 
 const rows = ref<KriteriaRow[]>(
@@ -100,7 +107,6 @@ const simpan = () => {
         (item) =>
             item.nilai === null ||
             item.nilai === undefined ||
-            item.nilai === "" ||
             item.nilai < 0 ||
             item.nilai > 100 ||
             Number.isNaN(Number(item.nilai)),
@@ -114,6 +120,11 @@ const simpan = () => {
 
     if (isPrivileged.value && !selectedJuriId.value) {
         toast.error("Pilih juri yang akan dinilai.");
+        return;
+    }
+
+    if (isPrivileged.value && selectedJuriHistoris.value) {
+        toast.error("Nilai dari juri sebelumnya hanya dapat dilihat.");
         return;
     }
 
@@ -486,7 +497,7 @@ defineOptions({
 
                 <div class="flex justify-end">
                     <Button
-                        :disabled="submitting"
+                        :disabled="submitting || selectedJuriHistoris"
                         class="w-full md:w-auto flex items-center gap-2"
                         @click="simpan"
                     >

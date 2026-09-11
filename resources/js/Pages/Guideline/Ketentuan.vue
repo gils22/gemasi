@@ -2,7 +2,7 @@
 import { computed, watch } from "vue";
 import { useForm, usePage } from "@inertiajs/vue3";
 import { toast } from "vue-sonner";
-import { CheckCircle2, Circle, Plus, Trash2 } from "lucide-vue-next";
+import { Plus, Trash2 } from "lucide-vue-next";
 import DashboardLayout from "@/Layouts/DashboardLayout.vue";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -34,9 +34,8 @@ const buildKetentuan = () =>
     page.props.panduan?.ketentuan?.length > 0
         ? page.props.panduan.ketentuan.map((item) => ({
               teks: item,
-              dicentang: true,
           }))
-        : [{ teks: "", dicentang: false }];
+        : [{ teks: "" }];
 
 const form = useForm({
     edisi_id: edisiAktif.value.id,
@@ -57,14 +56,8 @@ watch(
     }
 );
 
-const isKetentuanInvalid = computed(() =>
-    form.ketentuan.some(
-        (item) => item.teks.trim().length > 0 && item.dicentang !== true
-    )
-);
-
 const tambahKetentuan = () => {
-    form.ketentuan.push({ teks: "", dicentang: false });
+    form.ketentuan.push({ teks: "" });
 };
 
 const hapusKetentuan = (index: number) => {
@@ -74,10 +67,6 @@ const hapusKetentuan = (index: number) => {
 
 const submit = () => {
     if (!isEditable.value) return;
-    if (isKetentuanInvalid.value) {
-        toast.error("Centang tiap poin ketentuan yang diisi");
-        return;
-    }
 
     form.transform((data) => ({
         edisi_id: edisiAktif.value.id,
@@ -123,25 +112,10 @@ defineOptions({
                     />
                     <Button
                         type="button"
-                        variant="ghost"
-                        size="icon"
-                        :disabled="!isEditable"
-                        @click="
-                            form.ketentuan[idx].dicentang =
-                                !form.ketentuan[idx].dicentang
-                        "
-                    >
-                        <CheckCircle2
-                            v-if="form.ketentuan[idx].dicentang"
-                            class="w-5 h-5 text-emerald-600"
-                        />
-                        <Circle v-else class="w-5 h-5 text-slate-400" />
-                    </Button>
-                    <Button
-                        type="button"
                         variant="outline"
                         size="icon"
                         :disabled="!isEditable || form.ketentuan.length <= 1"
+                        class="border-slate-200 text-slate-500 transition-all duration-200 hover:border-red-300 hover:bg-red-50 hover:text-red-500"
                         @click="hapusKetentuan(idx)"
                     >
                         <Trash2 class="w-4 h-4" />
@@ -150,7 +124,7 @@ defineOptions({
 
                 <Button
                     type="button"
-                    variant="outline"
+                    variant="default"
                     :disabled="!isEditable"
                     @click="tambahKetentuan"
                 >
@@ -172,7 +146,7 @@ defineOptions({
 
             <div class="flex justify-end">
                 <Button
-                    :disabled="form.processing || !isEditable || isKetentuanInvalid"
+                    :disabled="form.processing || !isEditable"
                     @click="submit"
                 >
                     <Spinner v-if="form.processing" class="h-4 w-4" />

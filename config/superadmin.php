@@ -5,11 +5,6 @@ return [
     |--------------------------------------------------------------------------
     | Superadmin Emails (Allowlist)
     |--------------------------------------------------------------------------
-    |
-    | Daftar email yang dianggap "superadmin" (dikontrol lewat kode).
-    | Anda dapat mengatur daftar ini lewat file config atau menggunakan
-    | variabel lingkungan `SUPERADMIN_EMAILS` (CSV) untuk kemudahan deploy.
-    |
     */
     'emails' => (function () {
         $default = [

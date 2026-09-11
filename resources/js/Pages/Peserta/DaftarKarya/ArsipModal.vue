@@ -79,8 +79,10 @@ const confirmAndHapusSemua = () => {
                     <div>
                         <DialogTitle>Arsip Pendaftaran</DialogTitle>
                         <DialogDescription>
-                            Karya yang Anda Hapus dari Daftar Karya. Anda bisa
-                            memulihkannya selama pendaftaran masih dibuka.
+                            Karya yang Anda hapus dari daftar atau berasal dari
+                            edisi yang sudah diarsipkan. Karya dari edisi arsip
+                            hanya dapat dilihat, sedangkan karya yang dihapus
+                            dapat dipulihkan selama pendaftaran masih dibuka.
                         </DialogDescription>
                     </div>
                     <div class="ml-auto">

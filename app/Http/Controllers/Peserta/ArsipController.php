@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Peserta;
 use App\Http\Controllers\Controller;
 use App\Models\Edition;
 use App\Models\KaryaPeserta;
+use App\Models\PemenangFavorit;
 use App\Models\PemenangKarya;
 use App\Models\LampiranKaryaPeserta;
 use App\Services\NominationAnnouncementService;
@@ -88,6 +89,10 @@ class ArsipController extends Controller
                     ->where('karya_peserta_id', $item->id)
                     ->orderBy('peringkat')
                     ->first();
+                $isFavorit = PemenangFavorit::query()
+                    ->where('edisi_lomba_id', $item->edisi_lomba_id)
+                    ->where('karya_peserta_id', $item->id)
+                    ->exists();
                 $nominasiTerbuka = $this->nominationVisibleForKarya($item);
                 $lampiran = $item->lampiran()
                     ->orderBy('urutan')
@@ -115,10 +120,12 @@ class ArsipController extends Controller
                     'status_tampilan' => $item->status === 'submitted'
                         ? 'Lengkap'
                         : 'Tahap 1 tersimpan',
+                    'status' => $item->status,
                     'updated_at' => optional($item->updated_at)->format('d M Y, H:i'),
                     'edisi_label' => optional($item->edisi)->nama ?? '-',
                     'is_juara' => (bool) $pemenang,
-                    'is_nominasi' => $nominasiTerbuka && (bool) $item->lolos_nominasi && ! $pemenang,
+                    'is_favorit' => $isFavorit,
+                    'is_nominasi' => (bool) $item->lolos_nominasi && ! $pemenang,
                     'peringkat' => $pemenang?->peringkat,
                     'pameran_logo_name' => $item->pameran_logo_nama_asli,
                     'pameran_logo_url' => $item->pameran_logo_path
@@ -157,6 +164,10 @@ class ArsipController extends Controller
             ->where('karya_peserta_id', $karya->id)
             ->orderBy('peringkat')
             ->first();
+        $isFavorit = PemenangFavorit::query()
+            ->where('edisi_lomba_id', $karya->edisi_lomba_id)
+            ->where('karya_peserta_id', $karya->id)
+            ->exists();
         $nominasiTerbuka = $this->nominationVisibleForKarya($karya);
 
         return Inertia::render('Peserta/Arsip/Detail', [
@@ -166,8 +177,10 @@ class ArsipController extends Controller
                 'nama_kategori' => $karya->nama_kategori,
                 'edisi_label' => optional($karya->edisi)->nama . ' (' . optional($karya->edisi)->tahun . ')',
                 'status_tampilan' => $karya->status === 'submitted' ? 'Lengkap' : 'Tahap 1 tersimpan',
+                'status' => $karya->status,
                 'is_juara' => (bool) $pemenang,
-                'is_nominasi' => $nominasiTerbuka && (bool) $karya->lolos_nominasi && ! $pemenang,
+                'is_favorit' => $isFavorit,
+                'is_nominasi' => (bool) $karya->lolos_nominasi && ! $pemenang,
                 'peringkat' => $pemenang?->peringkat,
                 'wa_ketua' => $karya->wa_ketua,
                 'dosen_pembimbing' => $karya->dosen_pembimbing,

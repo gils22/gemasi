@@ -60,6 +60,7 @@ const rowsTahap2 = computed(() => page.props.nominasi ?? []);
 const rowsTahap1 = computed(() => page.props.penilaianTahap1 ?? []);
 const isAdmin = computed(() => page.props.auth?.role === "admin");
 const kategoriFilter = ref<string>("semua");
+const statusFilter = ref<"semua" | "sudah" | "belum">("semua");
 const stageFilter = ref<"tahap_1" | "tahap_2">(
     page.props.selectedStage ??
         page.props.stageOptions?.[0]?.value ??
@@ -82,14 +83,22 @@ const daftarKategori = computed(() =>
     currentRows.value
         .map((row) => row.nama_kategori)
         .filter(
-            (value, index, self) => Boolean(value) && self.indexOf(value) === index,
+            (value, index, self) =>
+                Boolean(value) && self.indexOf(value) === index,
         ),
 );
 const filteredRows = computed(() => {
-    if (kategoriFilter.value === "semua") return currentRows.value;
-    return currentRows.value.filter(
-        (row) => row.nama_kategori === kategoriFilter.value,
-    );
+    return currentRows.value.filter((row) => {
+        const cocokKategori =
+            kategoriFilter.value === "semua" ||
+            row.nama_kategori === kategoriFilter.value;
+        const cocokStatus =
+            statusFilter.value === "semua" ||
+            (statusFilter.value === "sudah" && row.sudah_dinilai) ||
+            (statusFilter.value === "belum" && !row.sudah_dinilai);
+
+        return cocokKategori && cocokStatus;
+    });
 });
 
 const toggleNominasi = (row: NominasiRow) => {
@@ -158,23 +167,41 @@ defineOptions({
                 :search-keys="['nama_karya', 'nama_kategori']"
             >
                 <template #toolbar-left>
-                    <Select v-model="kategoriFilter">
-                        <SelectTrigger class="w-44 h-10 bg-white">
-                            <SelectValue placeholder="Filter Kategori" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value="semua"
-                                >Semua Kategori</SelectItem
-                            >
-                            <SelectItem
-                                v-for="kategori in daftarKategori"
-                                :key="kategori"
-                                :value="kategori"
-                            >
-                                {{ kategori }}
-                            </SelectItem>
-                        </SelectContent>
-                    </Select>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <Select v-model="kategoriFilter">
+                            <SelectTrigger class="w-44 h-10 bg-white">
+                                <SelectValue placeholder="Filter Kategori" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="semua"
+                                    >Semua Kategori</SelectItem
+                                >
+                                <SelectItem
+                                    v-for="kategori in daftarKategori"
+                                    :key="kategori"
+                                    :value="kategori"
+                                >
+                                    {{ kategori }}
+                                </SelectItem>
+                            </SelectContent>
+                        </Select>
+                        <Select v-model="statusFilter">
+                            <SelectTrigger class="w-44 h-10 bg-white">
+                                <SelectValue placeholder="Status Penilaian" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="semua"
+                                    >Status Nilai</SelectItem
+                                >
+                                <SelectItem value="sudah"
+                                    >Sudah dinilai</SelectItem
+                                >
+                                <SelectItem value="belum"
+                                    >Belum dinilai</SelectItem
+                                >
+                            </SelectContent>
+                        </Select>
+                    </div>
                 </template>
                 <template #toolbar-right>
                     <div
@@ -414,6 +441,16 @@ defineOptions({
                     >
                         {{ kategori }}
                     </SelectItem>
+                </SelectContent>
+            </Select>
+            <Select v-model="statusFilter">
+                <SelectTrigger class="w-full h-10 bg-white">
+                    <SelectValue placeholder="Status Penilaian" />
+                </SelectTrigger>
+                <SelectContent>
+                    <SelectItem value="semua">Semua Status</SelectItem>
+                    <SelectItem value="sudah">Sudah dinilai</SelectItem>
+                    <SelectItem value="belum">Belum dinilai</SelectItem>
                 </SelectContent>
             </Select>
             <div

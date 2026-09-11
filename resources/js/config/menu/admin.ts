@@ -7,6 +7,7 @@ import {
     Trophy,
     BookOpen,
     FileText,
+    Images,
     ClipboardCheck,
 } from "lucide-vue-next";
 import type { MenuItem } from "@/types/menu";
@@ -64,7 +65,7 @@ export const admin: MenuItem[] = [
     {
         label: "Pameran Karya",
         href: "/admin/pameran-karya",
-        icon: FileText,
+        icon: Images,
     },
     {
         label: "Penjurian",

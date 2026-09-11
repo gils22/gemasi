@@ -14,6 +14,10 @@ class LandingSetting extends Model
         'hero_title',
         'hero_subtitle',
         'about_text',
+        'gallery_edisi_lomba_id',
+        'navbar_logo_path',
+        'navbar_logo_nama_asli',
+        'navbar_logo_mime_type',
         'video_path',
         'video_url',
         'login_carousel_items',
@@ -21,6 +25,7 @@ class LandingSetting extends Model
         'cta_badge',
         'cta_label',
         'cta_url',
+        'pameran_url',
         'faq_items',
     ];
 

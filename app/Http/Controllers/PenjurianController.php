@@ -8,6 +8,7 @@ use App\Models\KaryaPeserta;
 use App\Models\LampiranKaryaPeserta;
 use App\Models\PenilaianTahapDua;
 use App\Models\PenugasanJuriKategori;
+use App\Models\User;
 use App\Models\TimelineLomba;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -308,50 +309,63 @@ class PenjurianController extends Controller
 
         $assignedJuri = [];
         $targetJuriId = (int) $request->user()->id;
+        $targetPenilaianId = null;
         if ($this->isPrivileged($request)) {
+            $penilaianRows = PenilaianTahapDua::query()
+                ->with('juri:id,name,email')
+                ->where('edisi_lomba_id', $edisi->id)
+                ->where('karya_peserta_id', $karya->id)
+                ->get();
+
             $assignedJuri = PenugasanJuriKategori::query()
                 ->with('juri:id,name,email')
                 ->where('edisi_lomba_id', $edisi->id)
                 ->where('kategori_lomba_id', $karya->kategori_lomba_id)
                 ->whereIn('tahap', ['tahap_2', 'tahap_1_2'])
                 ->get()
-                ->map(fn (PenugasanJuriKategori $row) => [
+                ->map(function (PenugasanJuriKategori $row) use ($penilaianRows) {
+                    $penilaian = $penilaianRows->firstWhere('juri_id', $row->juri_id);
+                    return [
                     'id' => (int) $row->juri_id,
                     'name' => $row->juri?->name,
                     'email' => $row->juri?->email,
-                ])
+                    'penilaian_id' => $penilaian?->id,
+                    'status' => $penilaian ? 'Sudah dinilai' : 'Belum dinilai',
+                    'total_nilai' => $penilaian ? (float) $penilaian->total_nilai : null,
+                    'historis' => false,
+                    ];
+                })
                 ->values()
                 ->all();
 
+            $assignedIds = collect($assignedJuri)->pluck('id')->all();
+            $assignedJuri = array_merge($assignedJuri, $penilaianRows
+                ->filter(fn (PenilaianTahapDua $row) => !in_array((int) $row->juri_id, $assignedIds, true))
+                ->map(fn (PenilaianTahapDua $row) => [
+                    'id' => $row->juri_id ? (int) $row->juri_id : -1 * (int) $row->id,
+                    'name' => $row->juri?->name ?? $row->juri_nama ?? 'Juri sebelumnya',
+                    'email' => $row->juri?->email,
+                    'penilaian_id' => (int) $row->id,
+                    'status' => 'Sudah dinilai',
+                    'total_nilai' => (float) $row->total_nilai,
+                    'historis' => true,
+                ])->values()->all());
+
             $requestedJuriId = (int) $request->query('juri_id', 0);
-            if ($requestedJuriId > 0 && in_array($requestedJuriId, array_column($assignedJuri, 'id'), true)) {
-                $targetJuriId = $requestedJuriId;
+            $selectedOption = collect($assignedJuri)->firstWhere('id', $requestedJuriId);
+            if ($selectedOption) {
+                $targetJuriId = (int) ($selectedOption['id'] > 0 ? $selectedOption['id'] : 0);
+                $targetPenilaianId = $selectedOption['penilaian_id'] ?? null;
             } elseif (!empty($assignedJuri)) {
                 $targetJuriId = (int) $assignedJuri[0]['id'];
+                $targetPenilaianId = $assignedJuri[0]['penilaian_id'] ?? null;
             }
-
-            $penilaianMap = PenilaianTahapDua::query()
-                ->where('edisi_lomba_id', $edisi->id)
-                ->where('karya_peserta_id', $karya->id)
-                ->get()
-                ->keyBy('juri_id');
-
-            $assignedJuri = array_map(function (array $row) use ($penilaianMap) {
-                $penilaian = $penilaianMap->get($row['id']);
-                return [
-                    'id' => $row['id'],
-                    'name' => $row['name'],
-                    'email' => $row['email'],
-                    'status' => $penilaian ? 'Sudah dinilai' : 'Belum dinilai',
-                    'total_nilai' => $penilaian ? (float) $penilaian->total_nilai : null,
-                ];
-            }, $assignedJuri);
         }
 
         $penilaian = PenilaianTahapDua::query()
             ->where('edisi_lomba_id', $edisi->id)
             ->where('karya_peserta_id', $karya->id)
-            ->where('juri_id', $targetJuriId)
+            ->when($targetPenilaianId, fn ($query) => $query->whereKey($targetPenilaianId), fn ($query) => $query->where('juri_id', $targetJuriId))
             ->first();
 
         $nilaiMap = collect($penilaian?->rincian_nilai ?? [])->keyBy('nama');
@@ -391,7 +405,9 @@ class PenjurianController extends Controller
             'nilaiTersimpan' => $penilaian ? (float) $penilaian->total_nilai : null,
             'catatan' => $penilaian?->catatan,
             'juriOptions' => $assignedJuri,
-            'selectedJuriId' => $this->isPrivileged($request) ? $targetJuriId : null,
+            'selectedJuriId' => $this->isPrivileged($request)
+                ? ($targetPenilaianId && $targetJuriId === 0 ? -1 * (int) $targetPenilaianId : $targetJuriId)
+                : null,
             'gemasiAktifLabel' => $edisi->nama . ' (' . $edisi->tahun . ')',
         ]);
     }
@@ -543,6 +559,7 @@ class PenjurianController extends Controller
                 'juri_id' => $targetJuriId,
             ],
             [
+                'juri_nama' => User::query()->whereKey($targetJuriId)->value('name'),
                 'rincian_nilai' => $rincian,
                 'total_nilai' => $totalNilai,
                 'catatan' => $validated['catatan'] ?? null,

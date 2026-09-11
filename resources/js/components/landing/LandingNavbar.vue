@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import { Link } from "@inertiajs/vue3";
+import { computed } from "vue";
+import { Link, usePage } from "@inertiajs/vue3";
+import type { PageProps } from "@/types/inertia";
 import { Button } from "@/components/ui/button";
 import GlareHover from "@/components/GlareHover/GlareHover.vue";
 import {
@@ -30,6 +32,9 @@ const quickLinks = [
         href: "/juara",
     },
 ];
+
+const page = usePage<PageProps & { landing_logo_url?: string | null }>();
+const landingLogoUrl = computed(() => page.props.landing_logo_url ?? null);
 </script>
 
 <template>
@@ -46,7 +51,14 @@ const quickLinks = [
                         href="/"
                         class="flex items-center gap-3 text-slate-900 font-semibold tracking-tight"
                     >
+                        <img
+                            v-if="landingLogoUrl"
+                            :src="landingLogoUrl"
+                            alt="Logo GEMASI"
+                            class="h-8 w-8 rounded-full border border-white/70 bg-white/70 object-contain shadow-sm sm:h-9 sm:w-9"
+                        />
                         <div
+                            v-else
                             class="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-white/70 flex items-center justify-center border border-white/70 shadow-sm"
                         >
                             <span class="text-sm">G</span>

@@ -5,7 +5,6 @@ import { toast } from "vue-sonner";
 import DashboardLayout from "@/Layouts/DashboardLayout.vue";
 import heroImage from "@/assets/gizmo.png";
 import { Badge } from "@/components/ui/badge";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
     Sun,
     MoonStar,
@@ -15,6 +14,9 @@ import {
     CloudMoon,
     CloudSnow,
     CloudLightning,
+    Trophy,
+    Star,
+    CheckCircle2,
 } from "lucide-vue-next";
 import type { PageProps } from "@/types/inertia";
 
@@ -28,6 +30,7 @@ type NominasiItem = {
     nama_kategori: string | null;
     pameran_logo_url?: string | null;
     pameran_submitted_at?: string | null;
+    pameran_lengkap: boolean;
 };
 
 type EdisiOption = {
@@ -42,7 +45,15 @@ type KaryaListItem = {
     nama_kategori: string | null;
     tahun: number | null;
     edisi_label: string | null;
+    edisi_status: string | null;
     status: string | null;
+    is_juara: boolean;
+    is_favorit: boolean;
+    peringkat?: number | null;
+    pameran_submitted_at?: string | null;
+    pendaftaran_dasar_lengkap: boolean;
+    pendaftaran_tim_lengkap: boolean;
+    pendaftaran_lampiran_lengkap: boolean;
     peran: string;
     lolos_nominasi: boolean;
 };
@@ -50,6 +61,7 @@ type KaryaListItem = {
 type TimelineItem = {
     id: number;
     judul: string;
+    fase_kunci?: string | null;
     mulai_pada?: string | null;
     selesai_pada?: string | null;
     is_tba: boolean;
@@ -130,11 +142,22 @@ const formatTimelineDate = (value?: string | null) => {
     const date = parseTimelineDate(value);
     if (!date) return "-";
 
-    return date.toLocaleDateString("id-ID", {
-        day: "2-digit",
-        month: "short",
-        year: "numeric",
-    });
+    const months = [
+        "Jan",
+        "Feb",
+        "Mar",
+        "Apr",
+        "Mei",
+        "Jun",
+        "Jul",
+        "Agu",
+        "Sep",
+        "Okt",
+        "Nov",
+        "Des",
+    ];
+
+    return `${String(date.getDate()).padStart(2, "0")} ${months[date.getMonth()]} ${date.getFullYear()}`;
 };
 
 const isEdisiArsip = computed(() => edisiAktif.value?.status === "arsip");
@@ -162,12 +185,6 @@ const timelineStatusLabel = computed(() => {
     if (statuses.every((status) => status === "finished")) return "Selesai";
     return "Belum dimulai";
 });
-
-const timelineStatusClass = computed(() =>
-    timelineStatusLabel.value === "Berlangsung"
-        ? "bg-indigo-50 text-indigo-700"
-        : "bg-slate-100 text-slate-600",
-);
 
 const timelineItemStatusLabel = (item: TimelineItem) => {
     if (item.is_tba) return "TBA";
@@ -221,20 +238,129 @@ const badgeKelas = computed(() => {
     return "bg-sky-50 text-sky-700";
 });
 
-const selectedEdisiId = ref<string>("all");
-
-const filteredKaryaList = computed(() =>
-    selectedEdisiId.value === "all"
-        ? karyaList.value
-        : karyaList.value.filter((item) => item.tahun === Number(selectedEdisiId.value)),
-);
-
-const karyaBadgeClass = (status?: string | null, lolosNominasi?: boolean) => {
+const karyaBadgeClass = (
+    status?: string | null,
+    lolosNominasi?: boolean,
+    isJuara?: boolean,
+) => {
+    if (isJuara) return "bg-violet-50 text-violet-700";
     if (lolosNominasi && nominasiTerbuka.value)
-        return "bg-violet-50 text-violet-700";
+        return "bg-sky-50 text-sky-700";
     if (status === "submitted") return "bg-emerald-50 text-emerald-700";
     if (status === "draft") return "bg-amber-50 text-amber-700";
     return "bg-slate-100 text-slate-700";
+};
+
+const karyaTahapan = (item: KaryaListItem) => {
+    const pendaftaranSelesai =
+        item.pendaftaran_dasar_lengkap &&
+        item.pendaftaran_tim_lengkap &&
+        item.pendaftaran_lampiran_lengkap;
+    const penjurianTimeline = timelineItems.value.find(
+        (timeline) => timeline.fase_kunci === "penjurian_tahap_1",
+    );
+    const penjurianSelesai =
+        pendaftaranSelesai &&
+        (penjurianTimeline
+            ? getTimelineStatus(penjurianTimeline) === "finished"
+            : false);
+    const nominasiSelesai =
+        (item.lolos_nominasi && nominasiTerbuka.value) || item.is_juara;
+    const pameranSelesai = item.pameran_lengkap;
+
+    return [
+        {
+            label: "Pendaftaran",
+            selesai: pendaftaranSelesai,
+            detail: [
+                {
+                    label: "Data karya",
+                    selesai: item.pendaftaran_dasar_lengkap,
+                },
+                { label: "Data tim", selesai: item.pendaftaran_tim_lengkap },
+                {
+                    label: "Proposal/lampiran",
+                    selesai: item.pendaftaran_lampiran_lengkap,
+                },
+            ],
+        },
+        { label: "Penjurian Tahap 1", selesai: penjurianSelesai },
+        { label: "Nominasi", selesai: nominasiSelesai },
+        { label: "Pameran Karya", selesai: pameranSelesai },
+        { label: "Juara", selesai: item.is_juara },
+    ];
+};
+
+const karyaProgressDescription = (item: KaryaListItem) => {
+    if (!item.pendaftaran_dasar_lengkap)
+        return "Lengkapi data karya terlebih dahulu.";
+    if (!item.pendaftaran_tim_lengkap)
+        return "Lengkapi data dosen pembimbing dan anggota tim.";
+    if (!item.pendaftaran_lampiran_lengkap)
+        return "Tambahkan proposal atau lampiran yang diperlukan.";
+    const penjurian = timelineItems.value.find(
+        (timeline) => timeline.fase_kunci === "penjurian_tahap_1",
+    );
+    const penjurianSelesai = penjurian
+        ? getTimelineStatus(penjurian) === "finished"
+        : false;
+    if (!penjurianSelesai) return "Menunggu penjurian tahap 1 selesai.";
+    if (!item.lolos_nominasi && !item.is_juara)
+        return nominasiTerbuka.value
+            ? "Tersimpan tahap 1 dan belum masuk nominasi."
+            : "Status nominasi belum diumumkan.";
+    if (!item.pameran_lengkap)
+        return item.is_juara
+            ? "Karya sudah mendapatkan juara. Tetap lengkapi logo, link video, dan ringkasan untuk ditampilkan di halaman juara."
+            : "Upload logo, link video, dan ringkasan untuk kebutuhan pameran karya.";
+    if (!item.is_juara)
+        return "Karya masuk nominasi dan belum mendapatkan juara.";
+    return "Congrats! Seluruh tahapan karya telah selesai.";
+};
+
+const karyaProgressAction = (item: KaryaListItem) => {
+    const karyaAdalahJuara = item.is_juara || item.peringkat != null;
+
+    if (karyaAdalahJuara) {
+        return {
+            label: "Lihat Karya",
+            href: `/peserta/arsip/${item.id}`,
+        };
+    }
+
+    if (
+        !item.pendaftaran_dasar_lengkap ||
+        !item.pendaftaran_tim_lengkap ||
+        !item.pendaftaran_lampiran_lengkap
+    ) {
+        return {
+            label: "Lengkapi Pendaftaran",
+            href: `/peserta/daftar-karya/form?karya=${item.id}`,
+        };
+    }
+
+    if (
+        !item.pameran_lengkap &&
+        (item.is_juara ||
+            (item.lolos_nominasi && nominasiTerbuka.value))
+    ) {
+        return {
+            label: "Lengkapi Data Pameran",
+            href: "/peserta/pameran-karya",
+        };
+    }
+
+    return null;
+};
+
+const karyaTahapAktifIndex = (item: KaryaListItem) =>
+    karyaTahapan(item).findIndex((tahap) => !tahap.selesai);
+
+const karyaProgressLinePercent = (item: KaryaListItem) => {
+    const selesai = karyaTahapan(item).filter((tahap) => tahap.selesai).length;
+    return Math.round(
+        (Math.max(0, selesai - 1) / (karyaTahapan(item).length - 1)) * 100,
+    );
 };
 
 const hasShownNominationToast = ref(false);
@@ -259,7 +385,6 @@ watch(
     },
     { immediate: true },
 );
-
 </script>
 
 <template>
@@ -320,9 +445,7 @@ watch(
                     </div>
                 </div>
 
-                <div
-                    class="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.35fr)_minmax(280px,0.65fr)]"
-                >
+                <div class="grid grid-cols-1 gap-4">
                     <div class="rounded-lg border bg-white p-6 shadow-sm">
                         <div
                             class="flex flex-wrap items-start justify-between gap-3"
@@ -332,7 +455,7 @@ watch(
                                     <h3
                                         class="text-lg font-semibold text-slate-900"
                                     >
-                                        Semua Karya
+                                        Progress Karya
                                     </h3>
                                     <span
                                         class="rounded-full bg-indigo-50 px-2.5 py-1 text-xs font-semibold text-indigo-700"
@@ -341,38 +464,14 @@ watch(
                                     </span>
                                 </div>
                                 <p class="mt-1 text-sm text-slate-600">
-                                    Pilih edisi tahun untuk melihat karya yang
-                                    pernah kamu ikuti.
+                                    Pantau perkembangan karya pada edisi
+                                    {{ edisiAktifLabel }}.
                                 </p>
-                            </div>
-                            <div class="min-w-[220px]">
-                                <p
-                                    class="mb-2 block text-xs font-semibold uppercase tracking-[0.18em] text-slate-500"
-                                >
-                                    Edisi Tahun
-                                </p>
-                                <Select v-model="selectedEdisiId">
-                                    <SelectTrigger class="h-10 w-full bg-white">
-                                        <SelectValue placeholder="Semua edisi" />
-                                    </SelectTrigger>
-                                    <SelectContent class="max-h-72 overflow-auto">
-                                        <SelectItem value="all">
-                                            Semua edisi
-                                        </SelectItem>
-                                        <SelectItem
-                                            v-for="edisi in edisiOpsi"
-                                            :key="edisi.id"
-                                            :value="String(edisi.tahun)"
-                                        >
-                                            {{ edisi.label }}
-                                        </SelectItem>
-                                    </SelectContent>
-                                </Select>
                             </div>
                         </div>
 
                         <div
-                            v-if="!filteredKaryaList.length"
+                            v-if="!karyaList.length"
                             class="mt-5 rounded-xl border border-dashed border-slate-300 bg-slate-50 px-5 py-8 text-center text-sm text-slate-500"
                         >
                             Belum ada karya pada edisi ini.
@@ -383,7 +482,7 @@ watch(
                             class="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2"
                         >
                             <article
-                                v-for="item in filteredKaryaList"
+                                v-for="item in karyaList"
                                 :key="item.id"
                                 class="rounded-xl border border-slate-200 bg-white p-4 transition-colors duration-200 hover:border-indigo-200 hover:bg-indigo-50/40"
                             >
@@ -404,21 +503,39 @@ watch(
                                                     karyaBadgeClass(
                                                         item.status,
                                                         item.lolos_nominasi,
+                                                        item.is_juara,
                                                     )
                                                 "
                                             >
+                                                <Trophy
+                                                    v-if="item.is_juara"
+                                                    class="mr-1 h-3.5 w-3.5"
+                                                />
                                                 {{
-                                                    item.lolos_nominasi &&
+                                                    item.is_juara
+                                                        ? `Juara${item.peringkat ? ` ${item.peringkat}` : ""}`
+                                                        : item.lolos_nominasi &&
                                                     nominasiTerbuka
-                                                        ? "Nominasi"
-                                                        : item.status ===
-                                                            "submitted"
-                                                          ? "Submitted"
+                                                          ? "Lolos Nominasi"
                                                           : item.status ===
-                                                              "draft"
-                                                            ? "Draft"
-                                                            : "Karya"
+                                                              "submitted"
+                                                            ? nominasiTerbuka
+                                                                ? "Tersimpan Tahap 1"
+                                                                : "Submitted"
+                                                            : item.status ===
+                                                                "draft"
+                                                              ? "Draft"
+                                                              : "Karya"
                                                 }}
+                                            </Badge>
+                                            <Badge
+                                                v-if="item.is_favorit"
+                                                class="bg-amber-50 text-amber-700"
+                                            >
+                                                <Star
+                                                    class="mr-1 h-3.5 w-3.5 fill-current"
+                                                />
+                                                Karya Favorit
                                             </Badge>
                                         </div>
                                         <p
@@ -434,80 +551,112 @@ watch(
                                         {{ item.peran }}
                                     </Badge>
                                 </div>
+                                <div
+                                    class="mt-4 border-t border-slate-100 pt-3"
+                                >
+                                    <div
+                                        class="relative mt-2 grid grid-cols-5 gap-1 px-1"
+                                    >
+                                        <div
+                                            class="absolute left-[12.5%] right-[12.5%] top-3.5 h-1 rounded-full bg-slate-200"
+                                        >
+                                            <div
+                                                class="h-full bg-indigo-600 transition-all duration-500"
+                                                :style="{
+                                                    width: `${karyaProgressLinePercent(item)}%`,
+                                                }"
+                                            />
+                                        </div>
+                                        <div
+                                            v-for="(
+                                                tahap, tahapIndex
+                                            ) in karyaTahapan(item)"
+                                            :key="tahap.label"
+                                            class="relative z-10 flex min-w-0 flex-col items-center gap-1.5 text-center"
+                                        >
+                                            <CheckCircle2
+                                                v-if="tahap.selesai"
+                                                class="h-7 w-7 rounded-full bg-white text-indigo-600"
+                                            />
+                                            <span
+                                                v-else
+                                                class="h-7 w-7 rounded-full border-2 border-slate-200 bg-white"
+                                            />
+                                            <span
+                                                class="text-[10px] leading-tight"
+                                                :class="
+                                                    tahap.selesai
+                                                        ? 'font-semibold text-slate-700'
+                                                        : tahapIndex ===
+                                                            karyaTahapAktifIndex(
+                                                                item,
+                                                            )
+                                                          ? 'font-semibold text-indigo-700'
+                                                          : 'text-slate-400'
+                                                "
+                                            >
+                                                {{ tahap.label }}
+                                            </span>
+                                        </div>
+                                    </div>
+                                    <p
+                                        class="mt-3 text-xs leading-relaxed text-slate-600"
+                                    >
+                                        <span
+                                            class="font-semibold text-slate-700"
+                                            >Catatan:</span
+                                        >
+                                        {{ karyaProgressDescription(item) }}
+                                    </p>
+                                    <Link
+                                        v-if="karyaProgressAction(item)"
+                                        :href="karyaProgressAction(item)!.href"
+                                        class="mt-2 inline-flex text-xs font-semibold text-indigo-700 underline-offset-2 hover:underline"
+                                    >
+                                        {{ karyaProgressAction(item)!.label }}
+                                    </Link>
+                                    <div
+                                        v-if="!karyaTahapan(item)[0].selesai"
+                                        class="mt-3 space-y-1.5 rounded-lg bg-slate-50 p-2.5"
+                                    >
+                                        <p
+                                            class="text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500"
+                                        >
+                                            Detail Pendaftaran
+                                        </p>
+                                        <div
+                                            v-for="detail in karyaTahapan(
+                                                item,
+                                            )[0].detail"
+                                            :key="detail.label"
+                                            class="flex items-center gap-2 text-xs"
+                                            :class="
+                                                detail.selesai
+                                                    ? 'text-indigo-700'
+                                                    : 'text-slate-500'
+                                            "
+                                        >
+                                            <CheckCircle2
+                                                v-if="detail.selesai"
+                                                class="h-3.5 w-3.5 shrink-0 text-indigo-600"
+                                            />
+                                            <span
+                                                v-else
+                                                class="h-3.5 w-3.5 shrink-0 rounded-full border border-slate-300 bg-white"
+                                            />
+                                            <span>{{ detail.label }}</span>
+                                            <span
+                                                v-if="!detail.selesai"
+                                                class="ml-auto text-[10px] text-amber-600"
+                                            >
+                                                Lengkapi
+                                            </span>
+                                        </div>
+                                    </div>
+                                </div>
                             </article>
                         </div>
                     </div>
-
-                    <aside class="rounded-lg border bg-white p-6 shadow-sm">
-                        <div class="flex items-center justify-between gap-3">
-                            <div>
-                                <p class="text-sm font-semibold text-slate-900">
-                                    Ringkasan
-                                </p>
-                                <p class="mt-1 text-xs text-slate-500">
-                                    Ringkasan karya yang kamu miliki.
-                                </p>
-                            </div>
-                        </div>
-
-                        <div
-                            class="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-1"
-                        >
-                            <div class="rounded-xl bg-slate-50 p-4">
-                                <p
-                                    class="text-[11px] uppercase tracking-[0.18em] text-slate-500"
-                                >
-                                    Total karya
-                                </p>
-                                <p
-                                    class="mt-1 text-base font-semibold text-slate-900"
-                                >
-                                    {{ totalKarya }}
-                                </p>
-                            </div>
-                            <div class="rounded-xl bg-slate-50 p-4">
-                                <p
-                                    class="text-[11px] uppercase tracking-[0.18em] text-slate-500"
-                                >
-                                    Submission
-                                </p>
-                                <p
-                                    class="mt-1 text-base font-semibold text-slate-900"
-                                >
-                                    {{ submissionCount }}
-                                </p>
-                            </div>
-                            <div class="rounded-xl bg-slate-50 p-4">
-                                <p
-                                    class="text-[11px] uppercase tracking-[0.18em] text-slate-500"
-                                >
-                                    Nominasi
-                                </p>
-                                <p
-                                    class="mt-1 text-base font-semibold text-slate-900"
-                                >
-                                    {{ nominasiCount }}
-                                </p>
-                            </div>
-                            <div class="rounded-xl bg-slate-50 p-4">
-                                <p
-                                    class="text-[11px] uppercase tracking-[0.18em] text-slate-500"
-                                >
-                                    Draft
-                                </p>
-                                <p
-                                    class="mt-1 text-base font-semibold text-slate-900"
-                                >
-                                    {{
-                                        Math.max(
-                                            0,
-                                            totalKarya - submissionCount,
-                                        )
-                                    }}
-                                </p>
-                            </div>
-                        </div>
-                    </aside>
                 </div>
             </div>
 
@@ -545,7 +694,8 @@ watch(
                                     {{
                                         item.is_tba
                                             ? "TBA"
-                                            : item.mulai_pada || item.selesai_pada
+                                            : item.mulai_pada ||
+                                                item.selesai_pada
                                               ? `${formatTimelineDate(item.mulai_pada)} - ${formatTimelineDate(item.selesai_pada)}`
                                               : "Belum dijadwalkan"
                                     }}

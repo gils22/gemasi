@@ -2,8 +2,10 @@
 import LandingLayout from "@/Layouts/LandingLayout.vue";
 import GlareHover from "@/components/GlareHover/GlareHover.vue";
 import { ArrowRight } from "lucide-vue-next";
+import { usePage } from "@inertiajs/vue3";
 
-const pameranUrl = "https://pameran.gemasi.id";
+const page = usePage<{ pameranUrl?: string | null }>();
+const pameranUrl = page.props.pameranUrl || "https://";
 </script>
 
 <template>
@@ -32,7 +34,7 @@ const pameranUrl = "https://pameran.gemasi.id";
                             :href="pameranUrl"
                             target="_blank"
                             rel="noopener"
-                            class="group inline-flex items-center gap-2 rounded-full border border-slate-300 bg-white/35 px-5 py-2.5 text-sm font-semibold text-slate-900 shadow-[0_18px_40px_rgba(15,23,42,0.12)] backdrop-blur-xl transition hover:bg-white/50 hover:border-slate-600"
+                            class="group inline-flex items-center gap-2 rounded-full border border-transparent bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground shadow-[0_18px_40px_rgba(15,23,42,0.12)] transition hover:bg-primary/90"
                         >
                             <span>Pameran Gemasi</span>
                             <ArrowRight

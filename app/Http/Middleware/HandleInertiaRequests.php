@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Models\Edition;
+use App\Models\LandingSetting;
 use App\Services\EditionStatusSynchronizer;
 use App\Models\User;
 use Illuminate\Http\Request;
@@ -39,12 +40,17 @@ class HandleInertiaRequests extends Middleware
         }
 
         if (in_array($roleKonteks, ['juri', 'peserta'], true)) {
-            return $query
+            $query = $query
                 ->whereHas('roles', function ($q) use ($user, $roleKonteks) {
                     $q->where('roles.name', $roleKonteks)
                         ->where('edisi_lomba_user_role.user_id', $user->id);
-                })
-                ->get(['id', 'nama', 'tahun', 'status', 'aktif']);
+                });
+
+            if ($roleKonteks === 'peserta') {
+                $query->whereIn('status', ['aktif', 'arsip']);
+            }
+
+            return $query->get(['id', 'nama', 'tahun', 'status', 'aktif']);
         }
 
         return collect();
@@ -123,6 +129,9 @@ class HandleInertiaRequests extends Middleware
             'app' => [
                 'logo' => asset('favicon.ico'),
             ],
+            'landing_logo_url' => ($landingSetting = LandingSetting::query()->first())?->navbar_logo_path
+                ? route('landing.navbar.logo.preview')
+                : null,
             'auth' => [
                 'user' => $user
                     ? [

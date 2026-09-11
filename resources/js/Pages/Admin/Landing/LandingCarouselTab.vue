@@ -1,14 +1,14 @@
 <script setup lang="ts">
 import { onBeforeUnmount, ref } from "vue";
-import {
-    GripVertical,
-    Trash2,
-    Image as ImageIcon,
-    Upload,
-    ImagePlus,
-} from "lucide-vue-next";
+import { GripVertical, Trash2 } from "lucide-vue-next";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+    Dialog,
+    DialogContent,
+    DialogHeader,
+    DialogTitle,
+} from "@/components/ui/dialog";
 
 type CarouselImage = {
     name: string | null;
@@ -32,6 +32,8 @@ const stagedFiles = ref<File[]>([]);
 const stagedPreviews = ref<string[]>([]);
 const draggingNewIndex = ref<number | null>(null);
 const draggingExistingIndex = ref<number | null>(null);
+const previewImage = ref<CarouselImage | null>(null);
+const previewOpen = ref(false);
 
 const revokeIfBlob = (value?: string | null) => {
     if (value && value.startsWith("blob:")) {
@@ -79,9 +81,8 @@ const removeStagedFile = (index: number) => {
 const removeExistingImage = (image: CarouselImage) => {
     if (!image.path) {
         revokeIfBlob(image.preview_url || image.url);
-        props.form.login_carousel_items = props.form.login_carousel_items.filter(
-            (item) => item !== image,
-        );
+        props.form.login_carousel_items =
+            props.form.login_carousel_items.filter((item) => item !== image);
         const fileIndex = props.form.login_carousel_files?.findIndex(
             (file) => file.name === image.name,
         );
@@ -122,6 +123,11 @@ const onExistingDrop = (index: number) => {
 
 const filePreviewUrl = (file: File) => window.URL.createObjectURL(file);
 
+const openPreview = (image: CarouselImage) => {
+    previewImage.value = image;
+    previewOpen.value = true;
+};
+
 onBeforeUnmount(() => {
     stagedPreviews.value.forEach((url) => revokeIfBlob(url));
     props.form.login_carousel_items.forEach((item) =>
@@ -133,10 +139,7 @@ onBeforeUnmount(() => {
 <template>
     <Card class="rounded-2xl border-slate-200">
         <CardHeader class="space-y-1">
-            <div class="flex items-center gap-2">
-                <ImagePlus class="h-4 w-4 text-slate-500" />
-                <CardTitle>Carousel Login</CardTitle>
-            </div>
+            <CardTitle>Carousel Login</CardTitle>
         </CardHeader>
         <CardContent class="space-y-5">
             <div class="rounded-2xl border border-slate-200 bg-white p-5">
@@ -146,12 +149,16 @@ onBeforeUnmount(() => {
                             Upload gambar carousel
                         </p>
                         <p class="mt-1 text-xs text-slate-500">
-                            Gambar akan tampil sebagai carousel di halaman login.
+                            Gambar akan tampil sebagai carousel di halaman
+                            login.
                         </p>
                     </div>
-                    <Button type="button" variant="outline" @click="inputRef?.click()">
-                        <Upload class="mr-2 h-4 w-4" />
-                        Pilih Gambar
+                    <Button
+                        type="button"
+                        variant="outline"
+                        @click="inputRef?.click()"
+                    >
+                        Upload Gambar
                     </Button>
                 </div>
 
@@ -166,7 +173,9 @@ onBeforeUnmount(() => {
 
                 <div v-if="stagedFiles.length" class="mt-5 space-y-3">
                     <div class="flex items-center justify-between gap-3">
-                        <p class="text-xs font-semibold uppercase tracking-wide text-slate-400">
+                        <p
+                            class="text-xs font-semibold uppercase tracking-wide text-slate-400"
+                        >
                             Preview gambar baru
                         </p>
                         <Button type="button" size="sm" @click="addStagedFiles">
@@ -185,8 +194,12 @@ onBeforeUnmount(() => {
                                 :alt="file.name"
                                 class="h-40 w-full object-cover"
                             />
-                            <div class="flex items-center justify-between gap-2 p-3">
-                                <p class="min-w-0 truncate text-xs text-slate-600">
+                            <div
+                                class="flex items-center justify-between gap-2 p-3"
+                            >
+                                <p
+                                    class="min-w-0 truncate text-xs text-slate-600"
+                                >
                                     {{ file.name }}
                                 </p>
                                 <Button
@@ -204,63 +217,93 @@ onBeforeUnmount(() => {
             </div>
 
             <div class="space-y-3">
-                <div class="flex items-center gap-2">
-                    <ImageIcon class="h-4 w-4 text-slate-500" />
-                    <p class="text-sm font-semibold text-slate-900">
-                        Gambar tersimpan
-                    </p>
-                </div>
+                <p class="text-sm font-semibold text-slate-900">
+                    Gambar tersimpan
+                </p>
 
                 <div
                     v-if="props.form.login_carousel_items.length"
-                    class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3"
+                    class="mt-4 overflow-x-auto rounded-xl border border-slate-200"
                 >
-                    <div
-                        v-for="(image, index) in props.form.login_carousel_items"
-                        :key="image.path || image.url"
-                        class="overflow-hidden rounded-xl border border-slate-200 bg-white transition"
-                    >
-                        <div class="aspect-[4/3] bg-slate-100">
-                            <img
-                                :src="image.preview_url || image.url"
-                                :alt="image.name || 'Carousel'"
-                                class="h-full w-full object-cover"
-                            />
-                        </div>
-                        <div class="flex items-center justify-between gap-2 p-3">
-                            <p class="min-w-0 truncate text-xs text-slate-600">
-                                {{ image.name || "Carousel image" }}
-                            </p>
-                            <div class="flex items-center gap-1">
-                                <Button
-                                    variant="ghost"
-                                    size="icon"
-                                    class="h-8 w-8 cursor-grab text-slate-500 active:cursor-grabbing"
-                                    title="Seret untuk mengubah urutan"
-                                    draggable="true"
-                                    @dragstart="draggingExistingIndex = index"
-                                    @dragover.prevent
-                                    @drop.prevent="onExistingDrop(index)"
-                                    @dragend="draggingExistingIndex = null"
-                                >
-                                    <GripVertical class="h-4 w-4" />
-                                </Button>
-                                <Button
-                                    variant="ghost"
-                                    size="icon"
-                                    class="h-8 w-8 text-slate-500 hover:text-rose-600"
-                                    @click="removeExistingImage(image)"
-                                >
-                                    <Trash2 class="h-4 w-4" />
-                                </Button>
-                            </div>
-                        </div>
-                    </div>
+                    <table class="w-full min-w-[620px] text-left text-sm">
+                        <thead class="bg-slate-50 text-xs uppercase text-slate-500">
+                            <tr>
+                                <th class="w-24 px-4 py-3">Preview</th>
+                                <th class="px-4 py-3">Nama File</th>
+                                <th class="w-32 px-4 py-3 text-right">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-200 bg-white">
+                            <tr
+                                v-for="(image, index) in props.form.login_carousel_items"
+                                :key="image.path || image.url"
+                                class="hover:bg-slate-50"
+                            >
+                                <td class="px-4 py-3">
+                                    <button
+                                        type="button"
+                                        class="block h-14 w-20 overflow-hidden rounded-md border border-slate-200 bg-slate-100"
+                                        title="Lihat preview"
+                                        @click="openPreview(image)"
+                                    >
+                                        <img
+                                            :src="image.preview_url || image.url"
+                                            :alt="image.name || 'Carousel'"
+                                            class="h-full w-full object-cover"
+                                        />
+                                    </button>
+                                </td>
+                                <td class="max-w-0 px-4 py-3 font-medium text-slate-700">
+                                    <span class="block truncate">{{ image.name || "Carousel image" }}</span>
+                                </td>
+                                <td class="px-4 py-3">
+                                    <div class="flex justify-end gap-1">
+                                        <Button
+                                            variant="ghost"
+                                            size="icon"
+                                            class="h-8 w-8 cursor-grab text-slate-500 active:cursor-grabbing"
+                                            title="Seret untuk mengubah urutan"
+                                            draggable="true"
+                                            @dragstart="draggingExistingIndex = index"
+                                            @dragover.prevent
+                                            @drop.prevent="onExistingDrop(index)"
+                                            @dragend="draggingExistingIndex = null"
+                                        >
+                                            <GripVertical class="h-4 w-4" />
+                                        </Button>
+                                        <Button
+                                            variant="ghost"
+                                            size="icon"
+                                            class="h-8 w-8 text-slate-500 hover:text-rose-600"
+                                            @click="removeExistingImage(image)"
+                                        >
+                                            <Trash2 class="h-4 w-4" />
+                                        </Button>
+                                    </div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
                 </div>
                 <p v-else class="text-xs text-slate-500">
                     Belum ada gambar carousel.
                 </p>
             </div>
         </CardContent>
+        <Dialog v-model:open="previewOpen">
+            <DialogContent class="max-w-3xl">
+                <DialogHeader>
+                    <DialogTitle>{{ previewImage?.name || "Preview gambar" }}</DialogTitle>
+                </DialogHeader>
+                <div class="flex max-h-[70vh] justify-center overflow-hidden rounded-lg bg-slate-100">
+                    <img
+                        v-if="previewImage"
+                        :src="previewImage.preview_url || previewImage.url"
+                        :alt="previewImage.name || 'Carousel'"
+                        class="max-h-[70vh] w-auto max-w-full object-contain"
+                    />
+                </div>
+            </DialogContent>
+        </Dialog>
     </Card>
 </template>

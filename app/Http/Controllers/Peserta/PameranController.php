@@ -56,11 +56,10 @@ class PameranController extends Controller
 
     private function resolveEdisiAktif(): ?Edition
     {
-        $tahunSekarang = (int) now()->format('Y');
-        $edisi = Edition::query()->where('status', 'aktif')->first()
-            ?? Edition::query()->where('aktif', true)->first()
-            ?? Edition::query()->where('status', '!=', 'arsip')->where('tahun', $tahunSekarang)->first()
-            ?? Edition::query()->where('status', '!=', 'arsip')->orderByDesc('tahun')->first();
+        $edisi = Edition::query()
+            ->where('status', 'aktif')
+            ->orderByDesc('tahun')
+            ->first();
 
         if ($edisi) {
             session(['edisi_aktif_id' => $edisi->id]);
@@ -216,7 +215,7 @@ class PameranController extends Controller
         $validator = Validator::make($request->all(), [
             'pameran_logo' => 'nullable|file|mimes:jpg,jpeg,png|max:4096',
             'pameran_link_video' => 'nullable|string|max:2048',
-            'pameran_ringkasan' => 'nullable|string|max:2000',
+            'pameran_ringkasan' => 'required|string|max:2000',
         ]);
 
         $validated = $validator->validate();

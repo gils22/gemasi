@@ -115,6 +115,59 @@ class EdisiLombaController extends Controller
         return redirect()->back()->setStatusCode(303);
     }
 
+    public function clone(Request $request)
+    {
+        $validated = $request->validate([
+            'sumber_id' => 'required|integer|exists:edisi_lomba,id',
+            'nama' => 'required|string|max:255',
+            'tahun' => 'required|integer|min:2023|max:2100|unique:edisi_lomba,tahun',
+        ]);
+
+        DB::transaction(function () use ($validated) {
+            $sumber = Edition::query()
+                ->with(['kategori', 'panduan', 'bobotPenilaian'])
+                ->findOrFail($validated['sumber_id']);
+
+            $edisiBaru = new Edition([
+                'nama' => $validated['nama'],
+                'tahun' => $validated['tahun'],
+                'status' => 'draft',
+                'aktif' => false,
+                'mulai_pada' => null,
+                'selesai_pada' => null,
+            ]);
+            $edisiBaru->save();
+
+            $kategoriIdMap = [];
+            foreach ($sumber->kategori as $kategoriLama) {
+                $kategoriBaru = $kategoriLama->replicate();
+                $kategoriBaru->edisi_lomba_id = $edisiBaru->id;
+                $kategoriBaru->save();
+                $kategoriIdMap[$kategoriLama->id] = $kategoriBaru->id;
+            }
+
+            if ($sumber->panduan) {
+                $panduanBaru = $sumber->panduan->replicate();
+                $panduanBaru->edisi_lomba_id = $edisiBaru->id;
+                $panduanBaru->save();
+            }
+
+            foreach ($sumber->bobotPenilaian as $bobotLama) {
+                $kategoriBaruId = $kategoriIdMap[$bobotLama->kategori_lomba_id] ?? null;
+                if (!$kategoriBaruId) {
+                    continue;
+                }
+
+                $bobotBaru = $bobotLama->replicate();
+                $bobotBaru->edisi_lomba_id = $edisiBaru->id;
+                $bobotBaru->kategori_lomba_id = $kategoriBaruId;
+                $bobotBaru->save();
+            }
+        });
+
+        return redirect()->back()->with('success', 'Edisi berhasil di-clone.');
+    }
+
     public function update(Request $request, Edition $edisi)
     {
         $validated = $request->validate([
