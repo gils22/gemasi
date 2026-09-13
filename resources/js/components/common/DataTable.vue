@@ -466,11 +466,11 @@ const toggleRowSelection = (rowId: number, checked: boolean) => {
 
 <template>
     <div class="space-y-4">
-        <div class="flex items-center justify-between gap-3">
+        <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <!-- LEFT SIDE -->
-            <div class="flex flex-wrap items-center gap-2">
+            <div class="flex w-full flex-wrap items-center gap-2 sm:w-auto">
                 <!-- SEARCH -->
-                <div class="relative w-full sm:w-64">
+                <div class="relative min-w-0 flex-1 sm:w-64 sm:flex-none">
                     <Search
                         class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400"
                     />
@@ -482,7 +482,7 @@ const toggleRowSelection = (rowId: number, checked: boolean) => {
                 </div>
 
                 <!-- FILTER / CUSTOM LEFT -->
-                <div class="min-w-0">
+                <div class="w-full min-w-0 sm:w-auto">
                     <slot name="toolbar-left" />
                 </div>
 
@@ -496,7 +496,7 @@ const toggleRowSelection = (rowId: number, checked: boolean) => {
                                         <Button
                                             variant="outline"
                                             size="icon"
-                                            class="w-10 h-10"
+                                            class="h-10 w-10 shrink-0"
                                             aria-label="Filter"
                                         >
                                             <ListFilter class="w-4 h-4" />
@@ -538,7 +538,7 @@ const toggleRowSelection = (rowId: number, checked: boolean) => {
                                         <Button
                                             variant="outline"
                                             size="icon"
-                                            class="w-10 h-10"
+                                            class="h-10 w-10 shrink-0"
                                             aria-label="Export"
                                         >
                                             <Download class="w-4 h-4" />
@@ -573,13 +573,13 @@ const toggleRowSelection = (rowId: number, checked: boolean) => {
             </div>
 
             <!-- RIGHT SIDE -->
-            <div class="flex items-center gap-2">
+            <div class="flex w-full flex-col items-stretch gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center sm:justify-end">
                 <Button
                     v-if="props.showBulkDelete !== false"
                     variant="destructive"
                     :disabled="selected.length === 0"
                     @click="emit('bulk-delete', selected)"
-                    class="w-full sm:w-auto inline-flex items-center justify-center gap-2 whitespace-nowrap"
+                    class="h-10 w-full inline-flex items-center justify-center gap-2 whitespace-nowrap sm:w-auto sm:flex-none"
                 >
                     <Trash2 class="w-4 h-4" />
                     Hapus
@@ -591,7 +591,9 @@ const toggleRowSelection = (rowId: number, checked: boolean) => {
                     </span>
                 </Button>
 
-                <slot name="toolbar-right" />
+                <div class="flex w-full min-w-0 flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap [&_button]:h-10 [&_button]:w-full sm:[&_button]:w-auto">
+                    <slot name="toolbar-right" />
+                </div>
             </div>
         </div>
 

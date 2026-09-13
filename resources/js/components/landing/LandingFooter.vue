@@ -19,12 +19,12 @@ import logoSi from "@/assets/logo-si.svg";
                     <div class="text-2xl font-semibold text-slate-700">
                         GEMASI
                     </div>
-                    <p class="text-lg text-slate-600 leading-relaxed">
+                    <p class="text-xl sleading-relaxed">
                         Gelar Karya Mahasiswa Sistem Informasi.
                     </p>
                     <div class="space-y-2">
                         <div
-                            class="text-xs font-semibold uppercase tracking-wide text-slate-500"
+                            class="text-xs font-semibold uppercase tracking-wide"
                         >
                             Presented by
                         </div>
@@ -51,33 +51,25 @@ import logoSi from "@/assets/logo-si.svg";
 
                 <div class="flex flex-col gap-6 items-start md:items-end">
                     <ul
-                        class="grid gap-x-6 gap-y-2 text-sm text-slate-600 text-left md:block md:text-right md:space-y-3"
+                        class="grid gap-x-6 gap-y-2 text-sm font-semibold text-slate-600 text-left md:block md:text-right md:space-y-3"
                     >
                         <li>
-                            <a
-                                href="/landing/panduan"
-                                class="hover:text-slate-900"
+                            <a href="/panduan" class="hover:text-slate-900"
                                 >Panduan</a
                             >
                         </li>
                         <li>
-                            <a
-                                href="/landing/pameran"
-                                class="hover:text-slate-900"
+                            <a href="/pameran" class="hover:text-slate-900"
                                 >Pameran</a
                             >
                         </li>
                         <li>
-                            <a
-                                href="/landing/nominate"
-                                class="hover:text-slate-900"
+                            <a href="/nominate" class="hover:text-slate-900"
                                 >Nominate</a
                             >
                         </li>
                         <li>
-                            <a
-                                href="/landing/juara"
-                                class="hover:text-slate-900"
+                            <a href="/juara" class="hover:text-slate-900"
                                 >Juara</a
                             >
                         </li>
@@ -86,19 +78,19 @@ import logoSi from "@/assets/logo-si.svg";
                         class="flex flex-wrap items-center justify-start gap-3 md:justify-end"
                     >
                         <a
-                            href="#"
+                            href="https://www.instagram.com/si.amikom/"
                             class="rounded-full border border-slate-200 bg-white/70 p-2 text-slate-600 transition hover:text-slate-900"
                         >
                             <Instagram class="h-4 w-4" />
                         </a>
                         <a
-                            href="#"
+                            href="https://www.youtube.com/channel/UCin62I-XgpqhfUbZrk6wVag"
                             class="rounded-full border border-slate-200 bg-white/70 p-2 text-slate-600 transition hover:text-slate-900"
                         >
                             <Youtube class="h-4 w-4" />
                         </a>
                         <a
-                            href="#"
+                            href="https://www.facebook.com/Prodi-Sistem-Informasi-Amikom-Yogya-100444225790220"
                             class="rounded-full border border-slate-200 bg-white/70 p-2 text-slate-600 transition hover:text-slate-900"
                         >
                             <Facebook class="h-4 w-4" />

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, onMounted, onUnmounted, ref } from "vue";
 import { Link, usePage } from "@inertiajs/vue3";
 import type { PageProps } from "@/types/inertia";
 import { Button } from "@/components/ui/button";
@@ -24,29 +24,48 @@ const quickLinks = [
         href: "/nominate",
     },
     {
-        label: "Gallery",
-        href: "/gallery",
-    },
-    {
         label: "Juara",
         href: "/juara",
+    },
+    {
+        label: "Gallery",
+        href: "/gallery",
     },
 ];
 
 const page = usePage<PageProps & { landing_logo_url?: string | null }>();
 const landingLogoUrl = computed(() => page.props.landing_logo_url ?? null);
+const isScrolled = ref(false);
+const isMobileMenuOpen = ref(false);
+
+const updateScrollState = () => {
+    isScrolled.value = window.scrollY > 12;
+};
+
+onMounted(() => {
+    updateScrollState();
+    window.addEventListener("scroll", updateScrollState, { passive: true });
+});
+
+onUnmounted(() => {
+    window.removeEventListener("scroll", updateScrollState);
+});
 </script>
 
 <template>
     <header
-        class="reveal--nav fixed inset-x-0 top-0 z-50 bg-white/70 backdrop-blur-md"
-        data-reveal
+        class="fixed inset-x-0 top-0 z-50 transition-[background-color,backdrop-filter] duration-300"
+        :class="
+            isMobileMenuOpen
+                ? 'bg-white'
+                : isScrolled
+                  ? 'bg-white/40 backdrop-blur-md'
+                  : 'bg-transparent'
+        "
     >
         <div class="relative">
             <div class="max-w-6xl mx-auto px-4 sm:px-6">
-                <div
-                    class="h-14 sm:h-16 flex items-center border-b border-white/60"
-                >
+                <div class="flex h-14 items-center sm:h-16">
                     <Link
                         href="/"
                         class="flex items-center gap-3 text-slate-900 font-semibold tracking-tight"
@@ -121,7 +140,10 @@ const landingLogoUrl = computed(() => page.props.landing_logo_url ?? null);
                     </div>
 
                     <div class="ml-auto flex items-center gap-2 md:hidden">
-                        <Popover v-slot="{ open }">
+                        <Popover
+                            v-slot="{ open }"
+                            @update:open="isMobileMenuOpen = $event"
+                        >
                             <PopoverTrigger as-child>
                                 <Button
                                     variant="ghost"
@@ -158,7 +180,7 @@ const landingLogoUrl = computed(() => page.props.landing_logo_url ?? null);
                                 class="w-screen bg-transparent p-0 mt-2 shadow-none data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=open]:fade-in-0 data-[state=closed]:fade-out-0 data-[state=open]:slide-in-from-top-2 data-[state=closed]:slide-out-to-top-2"
                             >
                                 <div
-                                    class="w-full bg-white/40 shadow-[0_24px_70px_rgba(15,23,42,0.12)] backdrop-blur-lg"
+                                    class="w-full bg-white shadow-[0_24px_70px_rgba(15,23,42,0.12)]"
                                 >
                                     <div
                                         class="mx-auto flex w-full max-w-6xl flex-col gap-3 px-4 sm:px-6 py-4 sm:py-6 items-center"
@@ -173,15 +195,15 @@ const landingLogoUrl = computed(() => page.props.landing_logo_url ?? null);
                                             borderRadius="12px"
                                             className="border-transparent w-full"
                                         >
-                                        <Button
-                                            as-child
-                                            variant="ghost"
-                                            class="w-full max-w-sm sm:max-w-md justify-center rounded-lg text-slate-700 hover:bg-white/70 hover:text-slate-900"
-                                        >
-                                            <Link :href="item.href">
-                                                {{ item.label }}
-                                            </Link>
-                                        </Button>
+                                            <Button
+                                                as-child
+                                                variant="ghost"
+                                                class="w-full max-w-sm sm:max-w-md justify-center rounded-lg text-slate-700 hover:bg-white/70 hover:text-slate-900"
+                                            >
+                                                <Link :href="item.href">
+                                                    {{ item.label }}
+                                                </Link>
+                                            </Button>
                                         </GlareHover>
                                         <GlareHover
                                             width="100%"

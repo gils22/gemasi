@@ -112,6 +112,16 @@ Route::get('/auth/google/callback', function () {
         return Str::lower(trim((string) $value));
     }, $superadminEmails)));
     $isSuperadmin = in_array(Str::lower(trim((string) $email)), $superadminEmails, true);
+    $adminEmails = array_map(
+        fn ($value) => Str::lower(trim((string) $value)),
+        (array) config('admin.emails', [])
+    );
+    $adminDomains = array_map(
+        fn ($value) => Str::lower(trim((string) $value)),
+        (array) config('admin.domains', [])
+    );
+    $isAdminAccount = in_array(Str::lower(trim((string) $email)), $adminEmails, true)
+        || in_array($domain, $adminDomains, true);
 
     $avatar = $googleUser->getAvatar();
     $avatar = $avatar ? str_replace('=s96-c', '=s200-c', $avatar) : null;
@@ -123,11 +133,11 @@ Route::get('/auth/google/callback', function () {
         ->exists();
 
     if (!app()->environment('local') && !$isSuperadmin) {
-        if ($domain === 'amikom.ac.id' && !$existingIsAdminOrJuri) {
+        if ($domain === 'amikom.ac.id' && !$existingIsAdminOrJuri && !$isAdminAccount) {
             return redirect('/login')->with('error', 'Email belum terdaftar.');
         }
 
-        if (!in_array($domain, ['amikom.ac.id', 'students.amikom.ac.id'], true)) {
+        if (!in_array($domain, ['amikom.ac.id', 'students.amikom.ac.id', ...$adminDomains], true)) {
             return redirect('/login')->with('error', 'Email belum terdaftar.');
         }
     }
@@ -147,6 +157,15 @@ Route::get('/auth/google/callback', function () {
         ]
     );
 
+    if ($isAdminAccount) {
+        $adminRole = Role::query()->where('name', 'admin')->first();
+        if (!$adminRole) {
+            abort(500, 'Role admin belum tersedia. Jalankan seeder roles.');
+        }
+
+        $user->roles()->syncWithoutDetaching([$adminRole->id]);
+    }
+
     if ($domain === 'students.amikom.ac.id' && !$user->roles()->exists()) {
         $role = Role::where('name', 'peserta')->first();
         if (!$role) {
@@ -163,10 +182,12 @@ Route::get('/auth/google/callback', function () {
     }
 
     $tahunSekarang = (int) now()->format('Y');
-    $edisiAktif = Edition::query()->where('status', 'aktif')->first()
-        ?? Edition::query()->where('aktif', true)->first()
-        ?? Edition::query()->where('tahun', $tahunSekarang)->first()
-        ?? Edition::query()->orderByDesc('tahun')->first();
+    $edisiAktif = $isSuperadmin
+        ? Edition::query()->orderByDesc('tahun')->first()
+        : Edition::query()->where('status', 'aktif')->first()
+            ?? Edition::query()->where('aktif', true)->first()
+            ?? Edition::query()->where('tahun', $tahunSekarang)->first()
+            ?? Edition::query()->orderByDesc('tahun')->first();
 
     if ($edisiAktif) {
         $roleIds = $user->roles()->pluck('roles.id');
@@ -187,6 +208,10 @@ Route::get('/auth/google/callback', function () {
         }
 
         session(['edisi_aktif_id' => $edisiAktif->id]);
+
+        if ($isSuperadmin) {
+            session()->forget('superadmin_context_initialized');
+        }
     }
 
     Auth::login($user);

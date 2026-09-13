@@ -62,7 +62,10 @@ const timelineLanding = computed(() => page.props.timelineLanding ?? []);
         <div class="min-h-screen w-full bg-white">
             <div class="relative overflow-hidden">
                 <div class="relative z-10">
-                    <TentangSection :landing="landing" />
+                    <TentangSection
+                        :landing="landing"
+                        :categories="kategoriLanding"
+                    />
                     <MotionGraphicSection
                         :video-src="
                             landing?.video_stream_url ||

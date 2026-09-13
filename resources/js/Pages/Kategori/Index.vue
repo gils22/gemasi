@@ -127,6 +127,7 @@ defineOptions({
             :data="kategori"
             :withAction="true"
             :showBulkDelete="canDelete"
+            :search-keys="['nama']"
             @bulk-delete="handleBulkDelete"
         >
             <template #toolbar-right>
@@ -152,7 +153,7 @@ defineOptions({
 
             <template #deskripsi="{ row }: { row: Kategori }">
                 <span
-                    class="block max-w-[320px] truncate text-sm text-slate-600 sm:max-w-[420px] lg:max-w-[520px]"
+                    class="block max-w-[120px] truncate text-sm text-slate-600 sm:max-w-[420px] lg:max-w-[520px]"
                     :title="row.deskripsi || '-'"
                 >
                     {{ row.deskripsi || "-" }}

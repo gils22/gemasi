@@ -4,6 +4,7 @@ import { usePage } from "@inertiajs/vue3";
 import heroImage from "@/assets/gemasi2025.png";
 
 const page = usePage<{
+    landing_logo_url?: string | null;
     login_carousel_images?: Array<{
         name: string | null;
         url?: string;
@@ -11,6 +12,7 @@ const page = usePage<{
     }>;
 }>();
 
+const landingLogoUrl = computed(() => page.props.landing_logo_url ?? null);
 const carouselImages = computed(
     () => page.props.login_carousel_images ?? [],
 );
@@ -46,11 +48,16 @@ onBeforeUnmount(() => {
             href="/"
             class="absolute left-6 top-6 z-10 inline-flex items-center gap-2 text-sm font-semibold text-slate-700 hover:text-slate-900"
         >
+            <img
+                v-if="landingLogoUrl"
+                :src="landingLogoUrl"
+                alt="Logo GEMASI"
+                class="h-9 w-9 rounded-full border border-slate-200 bg-white object-contain shadow-sm"
+            />
             <span
+                v-else
                 class="flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 bg-white text-xs font-semibold text-slate-700"
-            >
-                G
-            </span>
+            >G</span>
             GEMASI
         </a>
         <div class="min-h-screen lg:grid lg:grid-cols-2">

@@ -20,29 +20,32 @@ class SuperadminController extends Controller
 
         $edisiId = (int) session('edisi_aktif_id');
 
-        if ($edisiId <= 0) {
-            $tahunSekarang = (int) now()->format('Y');
-
-            $edisi = Edition::query()
-                ->where('status', 'aktif')
-                ->first()
-                ?? Edition::query()->where('aktif', true)->first()
-                ?? Edition::query()->where('tahun', $tahunSekarang)->first()
-                ?? Edition::query()->orderByDesc('tahun')->first();
+        if (!session()->has('superadmin_context_initialized')) {
+            $edisi = Edition::query()->orderByDesc('tahun')->first();
 
             if ($edisi) {
                 $edisiId = (int) $edisi->id;
                 session(['edisi_aktif_id' => $edisiId]);
             }
+
+            session(['superadmin_context_initialized' => true]);
         }
 
         $users = User::query()
             ->when(
                 $edisiId > 0,
                 function ($query) use ($role, $edisiId) {
-                    $query->whereHas('editionRoles', function ($q) use ($role, $edisiId) {
-                        $q->where('roles.name', $role)
-                            ->where('edisi_lomba_user_role.edisi_lomba_id', $edisiId);
+                    $query->where(function ($q) use ($role, $edisiId) {
+                        if ($role === 'admin') {
+                            $q->whereHas('roles', function ($roleQuery) use ($role) {
+                                $roleQuery->where('roles.name', $role);
+                            });
+                        }
+
+                        $q->orWhereHas('editionRoles', function ($roleQuery) use ($role, $edisiId) {
+                            $roleQuery->where('roles.name', $role)
+                                ->where('edisi_lomba_user_role.edisi_lomba_id', $edisiId);
+                        });
                     });
                 },
                 function ($query) use ($role) {
@@ -94,9 +97,17 @@ class SuperadminController extends Controller
             ->when(
                 $edisiId > 0,
                 function ($query) use ($payload, $edisiId) {
-                    $query->whereHas('editionRoles', function ($q) use ($payload, $edisiId) {
-                        $q->where('roles.name', $payload['role'])
-                            ->where('edisi_lomba_user_role.edisi_lomba_id', $edisiId);
+                    $query->where(function ($q) use ($payload, $edisiId) {
+                        if ($payload['role'] === 'admin') {
+                            $q->whereHas('roles', function ($roleQuery) {
+                                $roleQuery->where('roles.name', 'admin');
+                            });
+                        }
+
+                        $q->orWhereHas('editionRoles', function ($roleQuery) use ($payload, $edisiId) {
+                            $roleQuery->where('roles.name', $payload['role'])
+                                ->where('edisi_lomba_user_role.edisi_lomba_id', $edisiId);
+                        });
                     });
                 },
                 function ($query) use ($payload) {

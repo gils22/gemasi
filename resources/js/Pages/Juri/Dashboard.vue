@@ -245,7 +245,7 @@ defineOptions({
                         <div class="space-y-5 text-white">
                             <div class="flex items-start gap-4">
                                 <div
-                                    class="flex h-16 w-16 items-center justify-center rounded-lg bg-white/15 text-white ring-1 ring-white/15 backdrop-blur"
+                                    class="hidden h-16 w-16 items-center justify-center rounded-lg bg-white/15 text-white ring-1 ring-white/15 backdrop-blur md:flex"
                                 >
                                     <component
                                         :is="weatherIcon"
@@ -289,7 +289,7 @@ defineOptions({
                         <img
                             :src="heroImage"
                             alt="GEMASI"
-                            class="h-40 w-auto shrink-0 self-start object-contain object-right lg:mt-1"
+                            class="hidden h-40 w-auto shrink-0 self-start object-contain object-right md:block lg:mt-1"
                         />
                     </div>
                 </div>

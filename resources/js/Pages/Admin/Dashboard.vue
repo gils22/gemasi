@@ -189,14 +189,6 @@ const totalKategoriKarya = computed(() =>
     kategoriStats.value.reduce((sum, item) => sum + item.total, 0),
 );
 
-const progressColors = [
-    "bg-indigo-500",
-    "bg-violet-500",
-    "bg-sky-500",
-    "bg-cyan-500",
-    "bg-blue-500",
-];
-
 const weatherIcon = computed(() => {
     const code = weather.value?.code;
     const isDay = weather.value?.is_day === 1;
@@ -279,7 +271,7 @@ const summaryCards = computed(() => [
                         <div class="space-y-5 text-white">
                             <div class="flex items-start gap-4">
                                 <div
-                                    class="flex h-16 w-16 items-center justify-center rounded-lg bg-white/15 text-white ring-1 ring-white/15 backdrop-blur"
+                                    class="hidden h-16 w-16 items-center justify-center rounded-lg bg-white/15 text-white ring-1 ring-white/15 backdrop-blur md:flex"
                                 >
                                     <component
                                         :is="weatherIcon"
@@ -338,7 +330,7 @@ const summaryCards = computed(() => [
                         <img
                             :src="heroImage"
                             alt="GEMASI"
-                            class="h-40 object-contain"
+                            class="hidden h-40 object-contain md:block"
                         />
                     </div>
                 </div>
@@ -398,34 +390,33 @@ const summaryCards = computed(() => [
                         </p>
                     </div>
 
-                    <div
-                        class="mt-6 grid h-[280px] grid-cols-8 items-end gap-3 rounded-lg bg-slate-50 p-6"
-                    >
+                    <div class="mt-6 overflow-x-auto rounded-lg bg-slate-50 p-4 sm:p-6">
                         <div
-                            v-for="(item, idx) in kategoriStats"
-                            :key="item.id"
-                            class="flex flex-col items-center gap-3"
+                            class="flex min-h-[280px] min-w-[520px] items-end justify-around gap-4"
                         >
                             <div
-                                class="w-8 rounded-t-lg transition-all duration-500"
-                                :class="
-                                    progressColors[idx % progressColors.length]
-                                "
-                                :style="{
-                                    height: `${40 + item.total * 18}px`,
-                                }"
-                            />
+                                v-for="item in kategoriStats"
+                                :key="item.id"
+                                class="flex w-16 shrink-0 flex-col items-center justify-end gap-3"
+                            >
+                                <div
+                                    class="w-8 rounded-t-lg bg-indigo-500 transition-all duration-500"
+                                    :style="{
+                                        height: `${40 + item.total * 18}px`,
+                                    }"
+                                />
 
-                            <div class="text-center">
-                                <p class="text-sm font-semibold text-slate-700">
-                                    {{ item.total }}
-                                </p>
+                                <div class="w-full text-center">
+                                    <p class="text-sm font-semibold text-slate-700">
+                                        {{ item.total }}
+                                    </p>
 
-                                <p
-                                    class="mt-1 text-[11px] leading-tight text-slate-500"
-                                >
-                                    {{ item.nama }}
-                                </p>
+                                    <p
+                                        class="mt-1 break-words text-[11px] leading-tight text-slate-500"
+                                    >
+                                        {{ item.nama }}
+                                    </p>
+                                </div>
                             </div>
                         </div>
                     </div>

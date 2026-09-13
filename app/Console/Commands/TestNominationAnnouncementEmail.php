@@ -29,7 +29,7 @@ class TestNominationAnnouncementEmail extends Command
             'timeline_title' => 'Pengumuman Nominasi',
             'work_name' => 'Uji Kirim Email',
             'category_name' => 'Testing',
-            'dashboard_url' => url('/login'),
+            'dashboard_url' => route('login'),
         ]));
 
         $this->info("Email test berhasil dikirim ke {$email}.");

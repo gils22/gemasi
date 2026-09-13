@@ -23,6 +23,16 @@ import {
     DialogTitle,
     DialogDescription,
 } from "@/components/ui/dialog";
+import {
+    AlertDialog,
+    AlertDialogAction,
+    AlertDialogCancel,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 type KaryaItem = any;
 
@@ -40,6 +50,7 @@ const emit = defineEmits<{
 }>();
 
 const internalOpen = ref<boolean>(props.open ?? false);
+const confirmHapusSemuaOpen = ref(false);
 watch(
     () => props.open,
     (v) => (internalOpen.value = !!v),
@@ -60,38 +71,39 @@ const handlePulihkan = (item: KaryaItem) => emit("pulihkan", item);
 const handleBukaFormEdit = (id: number) => emit("bukaFormEdit", id);
 const handleHapusPermanen = (item: KaryaItem) => emit("hapusPermanen", item);
 const handleHapusSemua = () => emit("hapusSemua");
-const confirmAndHapusSemua = () => {
-    if (
-        confirm(
-            "Hapus semua arsip pendaftaran? Tindakan ini tidak dapat dibatalkan.",
-        )
-    ) {
-        handleHapusSemua();
-    }
-};
 </script>
 
 <template>
     <Dialog v-model:open="internalOpen">
-        <DialogContent class="sm:max-w-3xl">
+        <DialogContent
+            class="max-h-[88vh] w-[calc(100%-2rem)] overflow-y-auto p-4 sm:max-w-3xl sm:p-6"
+        >
             <DialogHeader>
-                <div class="flex items-start justify-between gap-4 w-full">
-                    <div>
-                        <DialogTitle>Arsip Pendaftaran</DialogTitle>
-                        <DialogDescription>
-                            Karya yang Anda hapus dari daftar atau berasal dari
-                            edisi yang sudah diarsipkan. Karya dari edisi arsip
-                            hanya dapat dilihat, sedangkan karya yang dihapus
-                            dapat dipulihkan selama pendaftaran masih dibuka.
+                <div class="flex w-full flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+                    <div class="min-w-0 pr-8 sm:pr-0">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <DialogTitle>Arsip Pendaftaran</DialogTitle>
+                            <Badge
+                                variant="secondary"
+                                class="rounded-full px-2.5 py-0.5 text-xs"
+                            >
+                                {{ arsipPendaftaran.length }} karya
+                            </Badge>
+                        </div>
+                        <DialogDescription class="mt-2 max-w-2xl leading-relaxed">
+                            Karya yang Anda hapus selama proses pendaftaran.
+                            Karya dapat dipulihkan selama pendaftaran pada
+                            edisi tersebut masih dibuka.
                         </DialogDescription>
                     </div>
-                    <div class="ml-auto">
+                    <div class="w-full shrink-0 sm:mr-8 sm:w-auto">
                         <Button
                             v-if="arsipPendaftaran.length"
                             type="button"
                             variant="destructive"
                             size="sm"
-                            @click="confirmAndHapusSemua"
+                            class="w-full sm:w-auto"
+                            @click="confirmHapusSemuaOpen = true"
                         >
                             Hapus Semua
                         </Button>
@@ -101,29 +113,29 @@ const confirmAndHapusSemua = () => {
 
             <div
                 v-if="!arsipPendaftaran.length"
-                class="rounded-lg border border-dashed border-slate-300 bg-white p-6 text-sm text-slate-500"
+                class="rounded-xl border border-dashed border-slate-300 bg-slate-50/70 p-6 text-center text-sm text-slate-500"
             >
                 Belum ada karya yang diarsipkan.
             </div>
 
             <div
                 v-else
-                class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-2"
+                class="grid grid-cols-1 gap-3 sm:grid-cols-2"
             >
                 <Card
                     v-for="item in arsipPendaftaran"
                     :key="`arsip-${item.id}`"
-                    class="p-4"
+                    class="border-slate-200 p-4 shadow-sm"
                 >
                     <CardHeader class="p-0">
                         <div
-                            class="flex items-start justify-between gap-2 w-full"
+                            class="flex w-full items-start justify-between gap-3"
                         >
                             <div class="min-w-0">
-                                <CardTitle class="truncate text-base">{{
-                                    item.nama_karya
-                                }}</CardTitle>
-                                <p class="text-sm text-slate-600 truncate">
+                                <CardTitle class="line-clamp-2 text-base leading-5">
+                                    {{ item.nama_karya }}
+                                </CardTitle>
+                                <p class="mt-1 line-clamp-2 text-sm leading-5 text-slate-600">
                                     {{ item.nama_kategori }} -
                                     {{ item.edisi ?? "-" }}
                                 </p>
@@ -134,14 +146,14 @@ const confirmAndHapusSemua = () => {
                         </div>
                     </CardHeader>
 
-                    <CardContent class="p-0 mt-2 text-sm text-slate-600">
-                        <div class="inline-flex items-center gap-2 mb-2">
-                            <Users class="h-4 w-4 text-slate-500" />
+                    <CardContent class="mt-3 space-y-2 p-0 text-sm text-slate-600">
+                        <div class="flex items-center gap-2">
+                            <Users class="h-4 w-4 shrink-0 text-slate-500" />
                             <span
                                 >{{ item.jumlah_anggota_tim }} anggota tim</span
                             >
                         </div>
-                        <div class="truncate mb-1">
+                        <div class="truncate">
                             <span class="text-slate-500">Ketua:</span>
                             {{ item.nama_ketua ?? "-" }}
                         </div>
@@ -151,8 +163,8 @@ const confirmAndHapusSemua = () => {
                         </div>
                     </CardContent>
 
-                    <CardFooter class="p-0 mt-3">
-                        <div class="mt-auto flex flex-wrap gap-2">
+                    <CardFooter class="mt-4 border-t border-slate-100 p-0 pt-3">
+                        <div class="flex flex-wrap gap-2">
                             <TooltipProvider>
                                 <Tooltip v-if="item.dapat_dikelola">
                                     <TooltipTrigger as-child>
@@ -205,6 +217,27 @@ const confirmAndHapusSemua = () => {
             </div>
         </DialogContent>
     </Dialog>
+
+    <AlertDialog v-model:open="confirmHapusSemuaOpen">
+        <AlertDialogContent class="w-[calc(100%-2rem)] sm:max-w-md">
+            <AlertDialogHeader>
+                <AlertDialogTitle>Hapus Semua Arsip?</AlertDialogTitle>
+                <AlertDialogDescription>
+                    Semua karya dalam arsip pendaftaran akan dihapus permanen
+                    dan tidak dapat dipulihkan.
+                </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter class="flex-col-reverse gap-2 sm:flex-row">
+                <AlertDialogCancel class="mt-0 sm:mt-0">Batal</AlertDialogCancel>
+                <AlertDialogAction
+                    class="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                    @click="handleHapusSemua"
+                >
+                    Hapus Semua
+                </AlertDialogAction>
+            </AlertDialogFooter>
+        </AlertDialogContent>
+    </AlertDialog>
 </template>
 
 <style scoped></style>

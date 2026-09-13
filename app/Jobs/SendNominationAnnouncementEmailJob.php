@@ -67,7 +67,7 @@ class SendNominationAnnouncementEmailJob implements ShouldQueue
                 'timeline_title' => $timeline->judul,
                 'work_name' => $karya->nama_karya,
                 'category_name' => $karya->nama_kategori,
-                'dashboard_url' => url('/login'),
+                'dashboard_url' => route('login'),
             ]));
         }
 
