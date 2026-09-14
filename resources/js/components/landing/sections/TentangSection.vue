@@ -130,14 +130,14 @@ onUnmounted(() => {
     <section
         id="tentang"
         data-reveal
-        class="reveal--hero relative overflow-hidden bg-gradient-to-b from-[#DFF1FF] via-[#F7FCFF] to-white"
+        class="reveal--hero relative overflow-hidden bg-gradient-to-b from-blue-300 via-blue-50 to-white"
     >
         <InteractiveGridPattern
             :squares="[26, 18]"
             :width="48"
             :height="48"
             class-name="absolute inset-0 z-0 opacity-70 [mask-image:radial-gradient(ellipse_at_center,rgba(0,0,0,0.65),transparent_70%)]"
-            squares-class-name="stroke-[#DCCBFA]/70"
+            squares-class-name="stroke-indigo-200/70"
         />
         <div
             class="relative z-10 mx-auto w-full max-w-5xl px-6 pt-28 pb-8 text-center sm:pb-12"

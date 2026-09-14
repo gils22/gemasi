@@ -188,4 +188,5 @@ class JuriDashboardController extends Controller
             'timeline' => $timeline,
         ]);
     }
+
 }

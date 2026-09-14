@@ -598,7 +598,7 @@ const toggleRowSelection = (rowId: number, checked: boolean) => {
         </div>
 
         <!-- TABLE DESKTOP -->
-        <div class="bg-white border rounded-xl p-4 shadow-sm">
+        <div class="bg-white border rounded-xl p-4 shadow-xs">
             <div class="hidden md:block">
                 <Table>
                     <!-- ================= HEADER ================= -->
@@ -758,7 +758,7 @@ const toggleRowSelection = (rowId: number, checked: boolean) => {
                     <div
                         v-for="row in paginatedData"
                         :key="'mobile-' + row.id"
-                        class="rounded-xl border border-slate-200 bg-white p-3 shadow-sm space-y-3"
+                        class="rounded-xl border border-slate-200 bg-white p-3 shadow-xs space-y-3"
                     >
                         <div class="flex items-center justify-between gap-2">
                             <div class="min-w-0">

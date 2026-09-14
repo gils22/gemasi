@@ -56,6 +56,8 @@ const page = usePage<
         gemasiAktifLabel: string;
         bolehKelola: boolean;
         bolehLoloskanNominasi?: boolean;
+        penjurianTerkunci?: boolean;
+        penjurianLockMessage?: string | null;
         mode?: "karya" | "nominasi";
         kategoriOptions: Array<{ id: number; nama: string }>;
     }

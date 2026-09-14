@@ -66,6 +66,8 @@ const page = usePage<
         bolehKelola: boolean;
         bolehNilaiTahap1?: boolean;
         bolehLoloskanNominasi?: boolean;
+        penjurianTerkunci?: boolean;
+        penjurianLockMessage?: string | null;
         stageOptions?: Array<{ value: "tahap_1" | "tahap_2"; label: string }>;
     }
 >();

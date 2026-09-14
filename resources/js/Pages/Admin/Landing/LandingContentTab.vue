@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Plus, Trash2 } from "lucide-vue-next";
+import { nextTick, ref } from "vue";
 import { Button } from "@/components/ui/button";
 import {
     Tooltip,
@@ -34,6 +35,16 @@ const props = defineProps<{
     onAddFaq: () => void;
     onRemoveFaq: (index: number) => void;
 }>();
+
+const faqListRef = ref<HTMLElement | null>(null);
+
+const tambahFaq = async () => {
+    props.onAddFaq();
+    await nextTick();
+
+    const faqTerakhir = faqListRef.value?.lastElementChild;
+    faqTerakhir?.scrollIntoView({ behavior: "smooth", block: "center" });
+};
 </script>
 
 <template>
@@ -205,12 +216,16 @@ const props = defineProps<{
                     <p class="text-sm text-slate-500">
                         Pertanyaan yang sering diajukan pada landing page.
                     </p>
-                    <Button variant="outline" size="sm" @click="props.onAddFaq">
+                    <Button variant="default" size="sm" @click="tambahFaq">
                         <Plus class="h-4 w-4" />
                         Tambah
                     </Button>
                 </div>
-                <div v-if="props.form.faq_items.length" class="space-y-3">
+                <div
+                    v-if="props.form.faq_items.length"
+                    ref="faqListRef"
+                    class="space-y-3"
+                >
                     <div
                         v-for="(item, idx) in props.form.faq_items"
                         :key="`faq-${idx}`"

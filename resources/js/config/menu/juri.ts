@@ -1,4 +1,4 @@
-import { LayoutDashboard, ClipboardCheck } from "lucide-vue-next";
+import { ClipboardCheck, LayoutDashboard } from "lucide-vue-next";
 import type { MenuItem } from "@/types/menu";
 
 export const juri: MenuItem[] = [

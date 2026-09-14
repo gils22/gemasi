@@ -6,12 +6,25 @@ use App\Models\Edition;
 use App\Models\KaryaPeserta;
 use App\Models\LampiranKaryaPeserta;
 use App\Models\PenugasanJuriKategori;
+use App\Services\PenjurianTimelineService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 
 class JuriSubmissionController extends Controller
 {
+    private function stageEditability(Edition $edisi): array
+    {
+        $timeline = app(PenjurianTimelineService::class);
+
+        return [
+            'tahap1' => $timeline->canEdit($edisi, 'penjurian_tahap_1'),
+            'tahap2' => $timeline->canEdit($edisi, 'penjurian_tahap_2'),
+            'tahap1Message' => $timeline->lockMessage($edisi, 'penjurian_tahap_1'),
+            'tahap2Message' => $timeline->lockMessage($edisi, 'penjurian_tahap_2'),
+        ];
+    }
+
     private function resolveEdisiKonteks(Request $request): Edition
     {
         $user = $request->user();
@@ -116,6 +129,7 @@ class JuriSubmissionController extends Controller
     public function karya(Request $request)
     {
         $edisi = $this->resolveEdisiKonteks($request);
+        $editability = $this->stageEditability($edisi);
         $kategoriIds = $this->assignedKategoriIds($request, (int) $edisi->id);
         $stageOptions = $this->assignedStageOptions($request, (int) $edisi->id);
 
@@ -137,8 +151,10 @@ class JuriSubmissionController extends Controller
             'submissions' => $data,
             'gemasiAktifLabel' => $edisi->nama . ' (' . $edisi->tahun . ')',
             'bolehKelola' => false,
-            'bolehLoloskanNominasi' => true,
-            'bolehNilaiTahap1' => true,
+            'bolehLoloskanNominasi' => $editability['tahap1'],
+            'bolehNilaiTahap1' => $editability['tahap1'],
+            'penjurianTerkunci' => !$editability['tahap1'],
+            'penjurianLockMessage' => $editability['tahap1Message'],
             'mode' => 'karya',
             'kategoriOptions' => [],
             'stageOptions' => $stageOptions,
@@ -148,6 +164,7 @@ class JuriSubmissionController extends Controller
     public function show(Request $request, KaryaPeserta $karya)
     {
         $edisi = $this->resolveEdisiKonteks($request);
+        $editability = $this->stageEditability($edisi);
         abort_if((int) $karya->edisi_lomba_id !== (int) $edisi->id, 404);
 
         $kategoriIds = $this->assignedKategoriIds($request, (int) $edisi->id);
@@ -159,8 +176,10 @@ class JuriSubmissionController extends Controller
             'submission' => $this->transformSubmission($karya, 'juri'),
             'gemasiAktifLabel' => optional($karya->edisi)->nama . ' (' . optional($karya->edisi)->tahun . ')',
             'bolehKelola' => false,
-            'bolehLoloskanNominasi' => true,
-            'bolehNilaiTahap1' => true,
+            'bolehLoloskanNominasi' => $editability['tahap1'],
+            'bolehNilaiTahap1' => $editability['tahap1'],
+            'penjurianTerkunci' => !$editability['tahap1'],
+            'penjurianLockMessage' => $editability['tahap1Message'],
             'stageOptions' => $this->assignedStageOptions($request, (int) $edisi->id),
         ]);
     }
@@ -168,6 +187,11 @@ class JuriSubmissionController extends Controller
     public function updateNilaiTahapSatu(Request $request, KaryaPeserta $karya)
     {
         $edisi = $this->resolveEdisiKonteks($request);
+        abort_unless(
+            app(PenjurianTimelineService::class)->canEdit($edisi, 'penjurian_tahap_1'),
+            422,
+            app(PenjurianTimelineService::class)->lockMessage($edisi, 'penjurian_tahap_1')
+        );
         abort_if((int) $karya->edisi_lomba_id !== (int) $edisi->id, 404);
 
         $kategoriIds = $this->assignedKategoriIds($request, (int) $edisi->id);
@@ -208,6 +232,11 @@ class JuriSubmissionController extends Controller
     public function lolosNominasi(Request $request, KaryaPeserta $karya)
     {
         $edisi = $this->resolveEdisiKonteks($request);
+        abort_unless(
+            app(PenjurianTimelineService::class)->canEdit($edisi, 'penjurian_tahap_1'),
+            422,
+            app(PenjurianTimelineService::class)->lockMessage($edisi, 'penjurian_tahap_1')
+        );
         abort_if((int) $karya->edisi_lomba_id !== (int) $edisi->id, 404);
         abort_unless($karya->status === 'submitted', 422, 'Hanya submission lengkap yang bisa diloloskan.');
 
@@ -224,6 +253,11 @@ class JuriSubmissionController extends Controller
     public function batalkanNominasi(Request $request, KaryaPeserta $karya)
     {
         $edisi = $this->resolveEdisiKonteks($request);
+        abort_unless(
+            app(PenjurianTimelineService::class)->canEdit($edisi, 'penjurian_tahap_1'),
+            422,
+            app(PenjurianTimelineService::class)->lockMessage($edisi, 'penjurian_tahap_1')
+        );
         abort_if((int) $karya->edisi_lomba_id !== (int) $edisi->id, 404);
 
         $kategoriIds = $this->assignedKategoriIds($request, (int) $edisi->id);

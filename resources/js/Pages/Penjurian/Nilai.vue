@@ -63,6 +63,8 @@ const page = usePage<
         }[];
         selectedJuriId?: number | null;
         gemasiAktifLabel: string;
+        canEdit?: boolean;
+        lockMessage?: string | null;
     }
 >();
 
@@ -76,6 +78,10 @@ const selectedJuri = computed(() =>
 );
 const selectedJuriHistoris = computed(
     () => selectedJuri.value?.historis === true,
+);
+const canEdit = computed(() => page.props.canEdit !== false);
+const lockMessage = computed(
+    () => page.props.lockMessage ?? "Penjurian tahap 2 sudah terkunci.",
 );
 const infoTerbuka = ref(false);
 
@@ -103,6 +109,11 @@ const backToNominasi = () => {
 };
 
 const simpan = () => {
+    if (!canEdit.value) {
+        toast.error(lockMessage.value);
+        return;
+    }
+
     const invalid = rows.value.some(
         (item) =>
             item.nilai === null ||
@@ -410,6 +421,7 @@ defineOptions({
                                         step="0.01"
                                         required
                                         class="h-9 w-28"
+                                        :disabled="!canEdit || selectedJuriHistoris"
                                     />
                                 </td>
                                 <td class="px-3 py-2 text-slate-700">
@@ -473,6 +485,7 @@ defineOptions({
                                 step="0.01"
                                 required
                                 class="mt-1 h-10 w-full"
+                                :disabled="!canEdit || selectedJuriHistoris"
                             />
                         </div>
                     </div>
@@ -491,13 +504,14 @@ defineOptions({
                             rows="2"
                             class="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
                             placeholder="Catatan untuk karya ini (opsional)"
+                            :disabled="!canEdit || selectedJuriHistoris"
                         />
                     </div>
                 </div>
 
                 <div class="flex justify-end">
                     <Button
-                        :disabled="submitting || selectedJuriHistoris"
+                        :disabled="submitting || selectedJuriHistoris || !canEdit"
                         class="w-full md:w-auto flex items-center gap-2"
                         @click="simpan"
                     >

@@ -174,7 +174,7 @@ const timelineItemStatusClass = (item: TimelineItem) => {
 const timelineItemContainerClass = (item: TimelineItem) => {
     if (item.is_tba) return "border-dashed border-slate-200 bg-slate-50/50";
     const status = getTimelineStatus(item);
-    if (status === "ongoing") return "border-indigo-200 bg-indigo-50 shadow-sm";
+    if (status === "ongoing") return "border-indigo-200 bg-indigo-50 shadow-xs";
     if (status === "finished") return "border-slate-200 bg-slate-50/70";
     return "border-slate-200 bg-white hover:bg-slate-50";
 };
@@ -259,7 +259,7 @@ const summaryCards = computed(() => [
             <div class="space-y-4">
                 <!-- HERO -->
                 <div
-                    class="relative overflow-hidden rounded-lg border border-indigo-200/70 bg-gradient-to-br from-indigo-600 via-indigo-700 to-violet-700 p-6 shadow-sm shadow-indigo-900/10"
+                    class="relative overflow-hidden rounded-lg border border-indigo-200/70 bg-gradient-to-br from-indigo-600 via-indigo-700 to-violet-700 p-6 shadow-xs shadow-indigo-900/10"
                 >
                     <div
                         class="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(255,255,255,0.18),transparent_34%),radial-gradient(circle_at_bottom_left,rgba(255,255,255,0.12),transparent_30%)]"
@@ -342,7 +342,7 @@ const summaryCards = computed(() => [
                     <div
                         v-for="card in summaryCards"
                         :key="card.label"
-                        class="group rounded-lg border border-slate-200 bg-white p-5 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-indigo-200 hover:shadow-md"
+                        class="group rounded-lg border border-slate-200 bg-white p-5 shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-indigo-200 hover:shadow-sm"
                     >
                         <div class="flex items-start justify-between gap-4">
                             <div>
@@ -372,7 +372,7 @@ const summaryCards = computed(() => [
                 </div>
 
                 <!-- CHART -->
-                <div class="rounded-lg border bg-white p-6 shadow-sm">
+                <div class="rounded-lg border bg-white p-6 shadow-xs">
                     <div class="flex items-center justify-between">
                         <div>
                             <h3 class="text-lg font-semibold text-slate-900">
@@ -424,7 +424,7 @@ const summaryCards = computed(() => [
             </div>
 
             <!-- RIGHT -->
-            <aside class="rounded-lg border bg-white p-5 shadow-sm">
+            <aside class="rounded-lg border bg-white p-5 shadow-xs">
                 <div class="flex items-center justify-between gap-3">
                     <div>
                         <p class="text-sm font-semibold text-slate-900">

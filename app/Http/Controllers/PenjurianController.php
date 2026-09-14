@@ -10,6 +10,7 @@ use App\Models\PenilaianTahapDua;
 use App\Models\PenugasanJuriKategori;
 use App\Models\User;
 use App\Models\TimelineLomba;
+use App\Services\PenjurianTimelineService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
@@ -17,6 +18,27 @@ use Inertia\Inertia;
 
 class PenjurianController extends Controller
 {
+    private function stageEditability(Request $request, Edition $edisi): array
+    {
+        if ($this->isPrivileged($request)) {
+            return [
+                'tahap1' => true,
+                'tahap2' => true,
+                'tahap1Message' => null,
+                'tahap2Message' => null,
+            ];
+        }
+
+        $timeline = app(PenjurianTimelineService::class);
+
+        return [
+            'tahap1' => $timeline->canEdit($edisi, 'penjurian_tahap_1'),
+            'tahap2' => $timeline->canEdit($edisi, 'penjurian_tahap_2'),
+            'tahap1Message' => $timeline->lockMessage($edisi, 'penjurian_tahap_1'),
+            'tahap2Message' => $timeline->lockMessage($edisi, 'penjurian_tahap_2'),
+        ];
+    }
+
     private function isPrivileged(Request $request): bool
     {
         $user = $request->user();
@@ -113,6 +135,7 @@ class PenjurianController extends Controller
     {
         $edisi = $this->resolveEdisiKonteks($request);
         abort_unless($this->bolehAkses($request, (int) $edisi->id), 403);
+        $editability = $this->stageEditability($request, $edisi);
 
         $prefix = (string) $request->segment(1);
         $juriId = (int) $request->user()->id;
@@ -276,12 +299,14 @@ class PenjurianController extends Controller
             'gemasiAktifLabel' => $edisi->nama . ' (' . $edisi->tahun . ')',
             'stageOptions' => $stageOptions,
             'selectedStage' => $stage,
+            'stageEditability' => $editability,
         ]);
     }
 
     public function nilai(Request $request, KaryaPeserta $karya)
     {
         $edisi = $this->resolveEdisiKonteks($request);
+        $editability = $this->stageEditability($request, $edisi);
         abort_unless($this->bolehAkses($request, (int) $edisi->id), 403);
         abort_if((int) $karya->edisi_lomba_id !== (int) $edisi->id, 404);
         abort_unless($karya->status === 'submitted' && (bool) $karya->lolos_nominasi, 404);
@@ -409,6 +434,8 @@ class PenjurianController extends Controller
                 ? ($targetPenilaianId && $targetJuriId === 0 ? -1 * (int) $targetPenilaianId : $targetJuriId)
                 : null,
             'gemasiAktifLabel' => $edisi->nama . ' (' . $edisi->tahun . ')',
+            'canEdit' => $editability['tahap2'],
+            'lockMessage' => $editability['tahap2Message'],
         ]);
     }
 
@@ -481,6 +508,14 @@ class PenjurianController extends Controller
     public function simpanNilai(Request $request, KaryaPeserta $karya)
     {
         $edisi = $this->resolveEdisiKonteks($request);
+        if (!$this->isPrivileged($request)) {
+            $timeline = app(PenjurianTimelineService::class);
+            abort_unless(
+                $timeline->canEdit($edisi, 'penjurian_tahap_2'),
+                422,
+                $timeline->lockMessage($edisi, 'penjurian_tahap_2')
+            );
+        }
         abort_unless($this->bolehAkses($request, (int) $edisi->id), 403);
         abort_if((int) $karya->edisi_lomba_id !== (int) $edisi->id, 404);
         abort_unless($karya->status === 'submitted' && (bool) $karya->lolos_nominasi, 404);

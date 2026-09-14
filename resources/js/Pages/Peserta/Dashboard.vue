@@ -203,7 +203,7 @@ const timelineItemStatusClass = (item: TimelineItem) => {
 const timelineItemContainerClass = (item: TimelineItem) => {
     if (item.is_tba) return "border-dashed border-slate-200 bg-slate-50/50";
     const status = getTimelineStatus(item);
-    if (status === "ongoing") return "border-indigo-200 bg-indigo-50 shadow-sm";
+    if (status === "ongoing") return "border-indigo-200 bg-indigo-50 shadow-xs";
     if (status === "finished") return "border-slate-200 bg-slate-50/70";
     return "border-slate-200 bg-white hover:bg-slate-50";
 };
@@ -244,8 +244,7 @@ const karyaBadgeClass = (
     isJuara?: boolean,
 ) => {
     if (isJuara) return "bg-violet-50 text-violet-700";
-    if (lolosNominasi && nominasiTerbuka.value)
-        return "bg-sky-50 text-sky-700";
+    if (lolosNominasi && nominasiTerbuka.value) return "bg-sky-50 text-sky-700";
     if (status === "submitted") return "bg-emerald-50 text-emerald-700";
     if (status === "draft") return "bg-amber-50 text-amber-700";
     return "bg-slate-100 text-slate-700";
@@ -341,8 +340,7 @@ const karyaProgressAction = (item: KaryaListItem) => {
 
     if (
         !item.pameran_lengkap &&
-        (item.is_juara ||
-            (item.lolos_nominasi && nominasiTerbuka.value))
+        (item.is_juara || (item.lolos_nominasi && nominasiTerbuka.value))
     ) {
         return {
             label: "Lengkapi Data Pameran",
@@ -394,7 +392,7 @@ watch(
         >
             <div class="space-y-4">
                 <div
-                    class="relative overflow-hidden rounded-lg border border-indigo-200/70 bg-gradient-to-br from-indigo-600 via-indigo-700 to-violet-700 p-6 shadow-sm shadow-indigo-900/10"
+                    class="relative overflow-hidden rounded-lg border border-indigo-200/70 bg-gradient-to-br from-indigo-600 via-indigo-700 to-violet-700 p-6 shadow-xs shadow-indigo-900/10"
                 >
                     <div
                         class="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(255,255,255,0.18),transparent_34%),radial-gradient(circle_at_bottom_left,rgba(255,255,255,0.12),transparent_30%)]"
@@ -446,7 +444,7 @@ watch(
                 </div>
 
                 <div class="grid grid-cols-1 gap-4">
-                    <div class="rounded-lg border bg-white p-6 shadow-sm">
+                    <div class="rounded-lg border bg-white p-6 shadow-xs">
                         <div
                             class="flex flex-wrap items-start justify-between gap-3"
                         >
@@ -463,10 +461,6 @@ watch(
                                         {{ totalKarya }} karya
                                     </span>
                                 </div>
-                                <p class="mt-1 text-sm text-slate-600">
-                                    Pantau perkembangan karya pada edisi
-                                    {{ edisiAktifLabel }}.
-                                </p>
                             </div>
                         </div>
 
@@ -515,7 +509,7 @@ watch(
                                                     item.is_juara
                                                         ? `Juara${item.peringkat ? ` ${item.peringkat}` : ""}`
                                                         : item.lolos_nominasi &&
-                                                    nominasiTerbuka
+                                                            nominasiTerbuka
                                                           ? "Lolos Nominasi"
                                                           : item.status ===
                                                               "submitted"
@@ -661,7 +655,7 @@ watch(
             </div>
 
             <div
-                class="rounded-lg border bg-white p-5 shadow-sm lg:self-stretch"
+                class="rounded-lg border bg-white p-5 shadow-xs lg:self-stretch"
             >
                 <div class="flex items-center justify-between gap-3">
                     <div>

@@ -53,6 +53,12 @@ const page = usePage<
         kategoriOptions?: string[];
         stageOptions?: Array<{ value: "tahap_1" | "tahap_2"; label: string }>;
         selectedStage?: "tahap_1" | "tahap_2";
+        stageEditability?: {
+            tahap1: boolean;
+            tahap2: boolean;
+            tahap1Message?: string | null;
+            tahap2Message?: string | null;
+        };
     }
 >();
 
@@ -67,6 +73,25 @@ const stageFilter = ref<"tahap_1" | "tahap_2">(
         "tahap_2",
 );
 const stageOptions = computed(() => page.props.stageOptions ?? []);
+const stageEditability = computed(
+    () =>
+        page.props.stageEditability ?? {
+            tahap1: true,
+            tahap2: true,
+            tahap1Message: null,
+            tahap2Message: null,
+        },
+);
+const canEditCurrentStage = computed(() =>
+    stageFilter.value === "tahap_1"
+        ? stageEditability.value.tahap1
+        : stageEditability.value.tahap2,
+);
+const currentLockMessage = computed(() =>
+    stageFilter.value === "tahap_1"
+        ? stageEditability.value.tahap1Message
+        : stageEditability.value.tahap2Message,
+);
 const currentStageLabel = computed(() => {
     const option = stageOptions.value.find(
         (item) => item.value === stageFilter.value,
@@ -102,7 +127,14 @@ const filteredRows = computed(() => {
 });
 
 const toggleNominasi = (row: NominasiRow) => {
-    if (stageFilter.value !== "tahap_1") return;
+    if (stageFilter.value !== "tahap_1" || !canEditCurrentStage.value) {
+        if (!canEditCurrentStage.value) {
+            toast.error(
+                currentLockMessage.value ?? "Penjurian sudah terkunci.",
+            );
+        }
+        return;
+    }
 
     const endpoint = row.is_lolos_nominasi
         ? (row.url_batalkan ?? row.url_nilai)
@@ -153,7 +185,7 @@ const columns = computed(() =>
 
 defineOptions({
     layout: (h, page) =>
-        h(DashboardLayout, { title: "Penjurian Nominasi" }, () => page),
+        h(DashboardLayout, { title: "Penjurian Karya" }, () => page),
 });
 </script>
 
@@ -342,6 +374,7 @@ defineOptions({
                                                     ? 'text-amber-600 hover:text-amber-700'
                                                     : 'text-emerald-600 hover:text-emerald-700'
                                             "
+                                            :disabled="!canEditCurrentStage"
                                             @click="toggleNominasi(row)"
                                         >
                                             <component
@@ -377,9 +410,11 @@ defineOptions({
                                     </TooltipTrigger>
                                     <TooltipContent>
                                         {{
-                                            row.sudah_dinilai
-                                                ? "Edit Nilai"
-                                                : "Nilai"
+                                            !canEditCurrentStage
+                                                ? "Detail"
+                                                : row.sudah_dinilai
+                                                  ? "Edit Nilai"
+                                                  : "Nilai"
                                         }}
                                     </TooltipContent>
                                 </Tooltip>
@@ -400,9 +435,11 @@ defineOptions({
                                     </TooltipTrigger>
                                     <TooltipContent>
                                         {{
-                                            row.sudah_dinilai
-                                                ? "Edit Nilai"
-                                                : "Nilai"
+                                            !canEditCurrentStage
+                                                ? "Detail"
+                                                : row.sudah_dinilai
+                                                  ? "Edit Nilai"
+                                                  : "Nilai"
                                         }}
                                     </TooltipContent>
                                 </Tooltip>
@@ -545,6 +582,7 @@ defineOptions({
                             size="sm"
                             class="w-full"
                             variant="outline"
+                            :disabled="!canEditCurrentStage"
                             @click="toggleNominasi(row)"
                         >
                             <component
@@ -566,7 +604,13 @@ defineOptions({
                             as-child
                         >
                             <a :href="row.url_nilai">
-                                {{ row.sudah_dinilai ? "Edit Nilai" : "Nilai" }}
+                                {{
+                                    !canEditCurrentStage
+                                        ? "Detail"
+                                        : row.sudah_dinilai
+                                          ? "Edit Nilai"
+                                          : "Nilai"
+                                }}
                             </a>
                         </Button>
                     </div>

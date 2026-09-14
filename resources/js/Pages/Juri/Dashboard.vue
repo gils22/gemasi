@@ -3,6 +3,7 @@ import { computed } from "vue";
 import { usePage } from "@inertiajs/vue3";
 import DashboardLayout from "@/Layouts/DashboardLayout.vue";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import heroImage from "@/assets/gizmo.png";
 import {
     Sun,
@@ -13,8 +14,7 @@ import {
     CloudMoon,
     CloudSnow,
     CloudLightning,
-    FolderKanban,
-    Send,
+    ArrowRight,
     Trophy,
     ClipboardCheck,
 } from "lucide-vue-next";
@@ -164,7 +164,7 @@ const timelineItemStatusClass = (item: TimelineItem) => {
 const timelineItemContainerClass = (item: TimelineItem) => {
     if (item.is_tba) return "border-dashed border-slate-200 bg-slate-50/50";
     const status = getTimelineStatus(item);
-    if (status === "ongoing") return "border-indigo-200 bg-indigo-50 shadow-sm";
+    if (status === "ongoing") return "border-indigo-200 bg-indigo-50 shadow-xs";
     if (status === "finished") return "border-slate-200 bg-slate-50/70";
     return "border-slate-200 bg-white hover:bg-slate-50";
 };
@@ -195,32 +195,32 @@ const weatherIcon = computed(() => {
 const hasTahap1 = computed(() => (tahap1.value?.kategori ?? []).length > 0);
 const hasTahap2 = computed(() => (tahap2.value?.kategori ?? []).length > 0);
 
-const summaryCards = computed(() => [
+const progressCards = computed(() => [
     {
-        label: "Total Tahap 1",
+        label: "Penilaian Tahap 1",
         value: tahap1.value?.total ?? 0,
-        helper: "Submission yang masuk penilaian awal",
-        icon: FolderKanban,
-    },
-    {
-        label: "Dinilai",
-        value: (tahap1.value?.dinilai ?? 0) + (tahap2.value?.dinilai ?? 0),
-        helper: "Total yang sudah selesai dinilai",
+        dinilai: tahap1.value?.dinilai ?? 0,
+        belum: tahap1.value?.belum ?? 0,
+        kategori: tahap1.value?.kategori ?? [],
         icon: ClipboardCheck,
     },
     {
-        label: "Total Tahap 2",
+        label: "Penilaian Tahap 2",
         value: tahap2.value?.total ?? 0,
-        helper: "Nominasi yang perlu penilaian lanjut",
+        dinilai: tahap2.value?.dinilai ?? 0,
+        belum: tahap2.value?.belum ?? 0,
+        kategori: tahap2.value?.kategori ?? [],
         icon: Trophy,
     },
-    {
-        label: "Belum Dinilai",
-        value: (tahap1.value?.belum ?? 0) + (tahap2.value?.belum ?? 0),
-        helper: "Masih menunggu proses penilaian",
-        icon: Send,
-    },
 ]);
+
+const progressPercent = (dinilai: number, total: number) =>
+    total > 0 ? Math.round((dinilai / total) * 100) : 0;
+
+const stageActionLabel = (stage: "tahap_1" | "tahap_2") =>
+    isEdisiArsip.value
+        ? `Lihat Tahap ${stage === "tahap_1" ? "1" : "2"}`
+        : `Mulai Tahap ${stage === "tahap_1" ? "1" : "2"}`;
 
 defineOptions({
     layout: (h, page) => h(DashboardLayout, { title: "Dashboard" }, () => page),
@@ -234,7 +234,7 @@ defineOptions({
         >
             <div class="space-y-4">
                 <div
-                    class="relative overflow-hidden rounded-lg border border-indigo-200/70 bg-gradient-to-br from-indigo-600 via-indigo-700 to-violet-700 p-6 shadow-sm shadow-indigo-900/10"
+                    class="relative overflow-hidden rounded-lg border border-indigo-200/70 bg-gradient-to-br from-indigo-600 via-indigo-700 to-violet-700 p-6 shadow-xs shadow-indigo-900/10"
                 >
                     <div
                         class="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(255,255,255,0.18),transparent_34%),radial-gradient(circle_at_bottom_left,rgba(255,255,255,0.12),transparent_30%)]"
@@ -294,29 +294,27 @@ defineOptions({
                     </div>
                 </div>
 
-                <div
-                    class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4"
-                >
+                <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
                     <div
-                        v-for="card in summaryCards"
+                        v-for="card in progressCards"
                         :key="card.label"
-                        class="group rounded-lg border border-slate-200 bg-white p-5 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-indigo-200 hover:shadow-md"
+                        class="group rounded-lg border border-slate-200 bg-white p-5 shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-indigo-200 hover:shadow-sm"
                     >
                         <div class="flex items-start justify-between gap-4">
                             <div>
                                 <p class="text-xs font-semibold text-slate-500">
                                     {{ card.label }}
                                 </p>
-                                <h3
-                                    class="mt-2 text-3xl font-semibold text-slate-900 leading-none"
-                                >
-                                    {{ card.value }}
-                                </h3>
-                                <p
-                                    class="mt-2 text-sm text-slate-500 leading-5"
-                                >
-                                    {{ card.helper }}
-                                </p>
+                                <div class="mt-2 flex items-baseline gap-2">
+                                    <h3
+                                        class="text-3xl font-semibold leading-none text-slate-900"
+                                    >
+                                        {{ card.dinilai }}
+                                    </h3>
+                                    <span class="text-sm text-slate-500">
+                                        dari {{ card.value }} karya
+                                    </span>
+                                </div>
                             </div>
                             <div
                                 class="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600 transition-all duration-200 group-hover:bg-indigo-600 group-hover:text-white"
@@ -324,31 +322,89 @@ defineOptions({
                                 <component :is="card.icon" class="h-5 w-5" />
                             </div>
                         </div>
+                        <div class="mt-4">
+                            <div
+                                class="mb-2 flex items-center justify-between text-xs"
+                            >
+                                <span class="text-slate-500"
+                                    >Progress penilaian</span
+                                >
+                                <span class="font-semibold text-indigo-600">
+                                    {{
+                                        progressPercent(
+                                            card.dinilai,
+                                            card.value,
+                                        )
+                                    }}%
+                                </span>
+                            </div>
+                            <div
+                                class="h-2 overflow-hidden rounded-full bg-slate-100"
+                            >
+                                <div
+                                    class="h-full rounded-full bg-indigo-600 transition-all"
+                                    :style="{
+                                        width: `${progressPercent(card.dinilai, card.value)}%`,
+                                    }"
+                                />
+                            </div>
+                            <div
+                                class="mt-3 flex items-center justify-between text-xs text-slate-500"
+                            >
+                                <span>{{ card.belum }} belum dinilai</span>
+                                <span v-if="card.kategori.length">
+                                    {{ card.kategori.length }} kategori
+                                </span>
+                            </div>
+                        </div>
+                        <div
+                            v-if="card.kategori.length"
+                            class="mt-3 flex flex-wrap gap-1.5"
+                        >
+                            <span
+                                v-for="kategori in card.kategori"
+                                :key="kategori"
+                                class="rounded-full bg-indigo-50 px-2.5 py-1 text-[11px] font-medium text-indigo-700"
+                            >
+                                {{ kategori }}
+                            </span>
+                        </div>
                     </div>
+                </div>
+
+                <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <Button
+                        v-if="hasTahap1"
+                        as-child
+                        class="w-full justify-between bg-indigo-600 hover:bg-indigo-700"
+                    >
+                        <a href="/juri/penjurian/nominasi?stage=tahap_1">
+                            {{ stageActionLabel("tahap_1") }}
+                            <ArrowRight class="h-4 w-4" />
+                        </a>
+                    </Button>
+                    <Button
+                        v-if="hasTahap2"
+                        as-child
+                        class="w-full justify-between bg-indigo-600 hover:bg-indigo-700"
+                    >
+                        <a href="/juri/penjurian/nominasi?stage=tahap_2">
+                            {{ stageActionLabel("tahap_2") }}
+                            <ArrowRight class="h-4 w-4" />
+                        </a>
+                    </Button>
                 </div>
             </div>
 
             <div
-                class="rounded-lg border bg-white p-5 shadow-sm lg:self-stretch"
+                class="rounded-lg border bg-white p-5 shadow-xs lg:self-stretch"
             >
-                <div class="flex items-center justify-between gap-3">
+                <div class="flex items-center justify-between">
                     <div>
                         <p class="text-sm font-semibold text-slate-900">
                             Timeline
                         </p>
-                        <p class="mt-1 text-xs text-slate-500">
-                            Fase penilaian yang sedang berjalan.
-                        </p>
                     </div>
-                    <span
-                        v-if="timelineItems.length"
-                        :class="[
-                            'rounded-full px-3 py-1 text-xs font-semibold',
-                            timelineStatusClass,
-                        ]"
-                    >
-                        {{ timelineStatusLabel }}
-                    </span>
                 </div>
 
                 <div v-if="timelineItems.length" class="mt-4 space-y-3">
@@ -374,7 +430,8 @@ defineOptions({
                                     {{
                                         item.is_tba
                                             ? "TBA"
-                                            : item.mulai_pada || item.selesai_pada
+                                            : item.mulai_pada ||
+                                                item.selesai_pada
                                               ? `${formatTimelineDate(item.mulai_pada)} - ${formatTimelineDate(item.selesai_pada)}`
                                               : "Belum dijadwalkan"
                                     }}

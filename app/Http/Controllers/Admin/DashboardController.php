@@ -115,6 +115,7 @@ class DashboardController extends Controller
 
         $kategoriStats = KategoriLomba::query()
             ->where('edisi_lomba_id', $edisi->id)
+            ->where('aktif', true)
             ->orderBy('nama')
             ->get(['id', 'nama'])
             ->map(function ($kategori) use ($kategoriCounts) {

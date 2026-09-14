@@ -4,7 +4,7 @@ import { computed, ref, watch } from "vue";
 import { roleMenus } from "@/config/menu";
 import type { PageProps } from "@/types/inertia";
 import type { MenuItem, RoleKey } from "@/types/menu";
-import { ChevronDown } from "lucide-vue-next";
+import { Check, ChevronDown } from "lucide-vue-next";
 
 import {
     Tooltip,
@@ -280,12 +280,15 @@ const isParentActive = (menu: MenuItem) => {
                         <SelectTrigger class="w-full h-9 bg-white">
                             <SelectValue placeholder="Pilih edisi" />
                         </SelectTrigger>
-                        <SelectContent class="max-h-72 overflow-auto">
+                        <SelectContent class="max-h-72 overflow-y-auto">
                             <SelectItem
                                 v-for="edisi in daftarEdisi"
                                 :key="edisi.id"
                                 :value="String(edisi.id)"
                             >
+                                <template #indicator-icon>
+                                    <Check class="size-4 text-indigo-600" />
+                                </template>
                                 {{ edisi.nama }}
                             </SelectItem>
                         </SelectContent>
