@@ -28,7 +28,7 @@ Browser -> Web server/PHP-FPM -> Laravel -> MySQL
 
 - `resources/js/Pages`: halaman Inertia berdasarkan fitur dan role.
 - `resources/js/components`: komponen UI bersama dan landing.
-- `resources/js/Layouts`: layout landing, dashboard, dan superadmin.
+- `resources/js/Layouts`: layout landing, dashboard, dan administrasi.
 - `resources/js/config/menu`: konfigurasi sidebar tiap role.
 
 ## Konsep Edisi

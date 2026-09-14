@@ -77,12 +77,11 @@ Jangan commit file `.env`, API key, password database, atau credential OAuth.
 
 ## Role
 
-- **Superadmin**: memilih role dan edisi serta mengelola konfigurasi tingkat tinggi.
 - **Admin**: mengelola edisi, kategori, guideline, peserta, juri, penjurian, pemenang, pameran, dan landing page.
 - **Juri**: menilai karya sesuai kategori dan tahap yang ditugaskan.
 - **Peserta**: mendaftarkan karya, melengkapi data, mengunggah kebutuhan pameran, dan melihat progres.
 
-Daftar email superadmin dikonfigurasi melalui `SUPERADMIN_EMAILS` atau `config/superadmin.php`. Akun admin program studi dikonfigurasi melalui `config/admin.php`.
+Akun admin program studi dikonfigurasi sesuai kebijakan akses yang disepakati.
 
 ## Pengujian dan Build
 

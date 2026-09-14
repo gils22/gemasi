@@ -73,7 +73,7 @@ Log aplikasi berada di `storage/logs/laravel.log`.
 - Ganti API key jika pernah terpublikasi.
 - Backup database dan `storage/app` secara berkala.
 - Gunakan HTTPS dan `APP_DEBUG=false` pada production.
-- Batasi akses superadmin dan admin.
+- Batasi akses admin sesuai kebutuhan operasional prodi.
 - Jangan menjalankan seeder data contoh di database production.
 
 ## Troubleshooting

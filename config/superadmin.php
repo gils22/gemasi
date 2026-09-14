@@ -9,7 +9,6 @@ return [
     'emails' => (function () {
         $default = [
             'gilangaryatama12@gmail.com',
-            'fajri@amikom.ac.id',
         ];
 
         $env = env('SUPERADMIN_EMAILS', null);
