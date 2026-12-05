@@ -20,15 +20,33 @@ class EditionStatusSynchronizer
                 'aktif' => false,
             ]);
 
-        $this->purgeArchivedRegistrationsFromFinishedEditions();
+        $this->purgeArchivedRegistrationsFromPreviousEditions();
     }
 
-    private function purgeArchivedRegistrationsFromFinishedEditions(): void
+    private function purgeArchivedRegistrationsFromPreviousEditions(): void
     {
+        $edisiBerjalan = Edition::query()
+            ->where('status', 'aktif')
+            ->orderByDesc('tahun')
+            ->orderByDesc('id')
+            ->first(['id', 'tahun']);
+
+        if (!$edisiBerjalan) {
+            return;
+        }
+
         $karyaArsip = KaryaPeserta::query()
             ->with(['lampiran', 'edisi'])
             ->whereNotNull('archived_at')
-            ->whereHas('edisi', fn ($query) => $query->where('status', 'arsip'))
+            ->whereHas('edisi', function ($query) use ($edisiBerjalan) {
+                $query->where(function ($query) use ($edisiBerjalan) {
+                    $query->where('tahun', '<', $edisiBerjalan->tahun)
+                        ->orWhere(function ($query) use ($edisiBerjalan) {
+                            $query->where('tahun', $edisiBerjalan->tahun)
+                                ->where('id', '<', $edisiBerjalan->id);
+                    });
+                });
+            })
             ->get();
 
         if ($karyaArsip->isEmpty()) {

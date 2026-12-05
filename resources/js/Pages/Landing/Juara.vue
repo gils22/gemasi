@@ -234,7 +234,7 @@ watch(
                 class="pointer-events-none fixed inset-0 z-0 h-screen w-screen"
             />
             <div
-                class="relative z-10 mx-auto w-full max-w-6xl px-6 py-16 mt-6 min-h-screen"
+                class="relative z-10 mx-auto w-full max-w-6xl px-6 py-16 min-h-screen"
             >
                 <div class="space-y-2 text-center">
                     <transition name="fade-slide">

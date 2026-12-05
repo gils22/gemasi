@@ -5,11 +5,13 @@ import DashboardLayout from "@/Layouts/DashboardLayout.vue";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { ArrowLeft, FileText, Users } from "lucide-vue-next";
+import { ArrowLeft, RotateCcw } from "lucide-vue-next";
 import type { PageProps } from "@/types/inertia";
+import { toast } from "vue-sonner";
 
 type DetailKarya = {
     id: number;
+    can_restore?: boolean;
     nama_karya: string;
     nama_kategori: string;
     edisi_label: string;
@@ -59,20 +61,42 @@ const lampiranTambahan = computed(() => {
 });
 
 const back = () => router.get("/peserta/daftar-karya");
+const pulihkan = () => {
+    router.patch(
+        `/peserta/daftar-karya/${karya.value.id}/restore`,
+        {},
+        {
+            preserveScroll: true,
+            onSuccess: () => toast.success("Karya berhasil dipulihkan."),
+            onError: () => toast.error("Gagal memulihkan karya."),
+        },
+    );
+};
 </script>
 
 <template>
     <section class="space-y-6">
-        <div class="flex items-center gap-3">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
             <Button type="button" variant="outline" size="icon-sm" @click="back">
                 <ArrowLeft class="h-4 w-4" />
             </Button>
             <div>
                 <h1 class="text-lg font-semibold text-slate-900">Detail Karya</h1>
                 <p class="text-sm text-slate-500">
-                    Tampilan ringkas data karya saat pendaftaran sudah ditutup.
+                    Data karya yang tersimpan saat terakhir diarsipkan.
                 </p>
             </div>
+            </div>
+            <Button
+                v-if="karya.can_restore"
+                type="button"
+                variant="outline"
+                @click="pulihkan"
+            >
+                <RotateCcw class="h-4 w-4" />
+                Pulihkan
+            </Button>
         </div>
 
         <Card class="border-slate-200">

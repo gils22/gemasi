@@ -226,6 +226,9 @@ watch(
                             v-if="isCreateJuri"
                             class="space-y-1 md:col-span-2"
                         >
+                            <label class="text-xs font-medium text-slate-600">
+                                Data Dosen (opsional, untuk mengisi otomatis)
+                            </label>
                             <Select
                                 :model-value="form.dosen_id ? String(form.dosen_id) : ''"
                                 @update:model-value="(v) => (form.dosen_id = v ? Number(v) : null)"
@@ -264,10 +267,11 @@ watch(
 
                         <!-- NAME -->
                         <div class="space-y-1">
+                            <label class="text-xs font-medium text-slate-600">Nama</label>
                             <Input
                                 v-model="form.name"
                                 placeholder="Nama"
-                                :disabled="props.readonly || isCreateJuri"
+                                :disabled="props.readonly"
                             />
                             <p
                                 v-if="form.errors.name"
@@ -279,10 +283,12 @@ watch(
 
                         <!-- EMAIL -->
                         <div class="space-y-1">
+                            <label class="text-xs font-medium text-slate-600">Email</label>
                             <Input
                                 v-model="form.email"
                                 placeholder="Email"
-                                :disabled="props.readonly || isCreateJuri"
+                                type="email"
+                                :disabled="props.readonly"
                             />
                             <p
                                 v-if="form.errors.email"

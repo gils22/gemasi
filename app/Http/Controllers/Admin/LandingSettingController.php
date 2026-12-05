@@ -255,7 +255,9 @@ class LandingSettingController extends Controller
             'about_text' => 'nullable|string|max:5000',
             // SVG tidak selalu lolos rule image karena bukan raster image.
             'navbar_logo' => 'nullable|file|mimes:jpg,jpeg,png,webp,svg|max:4096',
+            'remove_navbar_logo' => 'nullable|boolean',
             'video_file' => 'nullable|file|mimes:mp4,webm,ogg,mov|max:51200',
+            'remove_video_file' => 'nullable|boolean',
             'video_url' => 'nullable|string|max:255',
             'login_carousel_files' => 'nullable|array',
             'login_carousel_files.*' => 'file|image|mimes:jpg,jpeg,png,webp|max:10240',
@@ -294,10 +296,11 @@ class LandingSettingController extends Controller
             }
         }
 
-        $loginCarouselFiles = array_values(array_filter(array_merge(
-            (array) $request->file('login_carousel_files', []),
-            (array) data_get($request->allFiles(), 'login_carousel_files', []),
-        )));
+        // Request::file() already returns the normalized uploaded files. Merging
+        // this with allFiles() duplicates the same upload and stores each image twice.
+        $loginCarouselFiles = array_values(array_filter(
+            (array) $request->file('login_carousel_files', [])
+        ));
         foreach ($loginCarouselFiles as $uploadedImage) {
             if (!$uploadedImage) {
                 continue;
@@ -366,6 +369,11 @@ class LandingSettingController extends Controller
             });
         }
 
+        if ($request->boolean('remove_video_file') && $setting->video_path) {
+            Storage::disk('public')->delete($setting->video_path);
+            $setting->video_path = null;
+        }
+
         if ($request->hasFile('video_file')) {
             if ($setting->video_path) {
                 Storage::disk('public')->delete($setting->video_path);
@@ -373,6 +381,13 @@ class LandingSettingController extends Controller
 
             $uploadedVideo = $request->file('video_file');
             $setting->video_path = $uploadedVideo->store('landing-video', 'public');
+        }
+
+        if ($request->boolean('remove_navbar_logo') && $setting->navbar_logo_path) {
+            Storage::disk('public')->delete($setting->navbar_logo_path);
+            $setting->navbar_logo_path = null;
+            $setting->navbar_logo_nama_asli = null;
+            $setting->navbar_logo_mime_type = null;
         }
 
         if ($request->hasFile('navbar_logo')) {

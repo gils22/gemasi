@@ -6,6 +6,7 @@ use App\Models\Edition;
 use App\Models\KaryaPeserta;
 use App\Models\LampiranKaryaPeserta;
 use App\Models\KategoriLomba;
+use App\Models\PenugasanJuriKategori;
 use App\Services\NominationAnnouncementService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -173,6 +174,7 @@ class SubmissionController extends Controller
         $query = KaryaPeserta::query()
             ->with(['peserta:id,name,email,avatar', 'lampiran:id,karya_peserta_id'])
             ->where('edisi_lomba_id', $edisi->id)
+            ->whereNull('archived_at')
             ->orderByDesc('submitted_at');
 
         if ($onlyNominasi) {
@@ -269,13 +271,32 @@ class SubmissionController extends Controller
     {
         $edisi = $this->resolveEdisiKonteks($request);
         abort_if((int) $karya->edisi_lomba_id !== (int) $edisi->id, 404);
+        abort_if($karya->archived_at !== null, 404);
         abort_unless($this->canViewKarya($request, $karya), 403);
 
         $prefix = (string) $request->segment(1);
         $karya->load(['peserta:id,name,email,avatar', 'lampiran:id,karya_peserta_id,nama_asli,deskripsi']);
+        $juriTahap1 = PenugasanJuriKategori::query()
+            ->with('juri:id,name')
+            ->where('edisi_lomba_id', $edisi->id)
+            ->where('kategori_lomba_id', $karya->kategori_lomba_id)
+            ->whereIn('tahap', ['tahap_1', 'tahap_1_2'])
+            ->whereHas('juri', function ($query) use ($edisi) {
+                $query->whereHas('editionRoles', function ($roleQuery) use ($edisi) {
+                    $roleQuery->where('roles.name', 'juri')
+                        ->where('edisi_lomba_user_role.edisi_lomba_id', $edisi->id);
+                });
+            })
+            ->orderBy('id')
+            ->get()
+            ->map(fn (PenugasanJuriKategori $item) => $item->juri?->name)
+            ->filter()
+            ->unique()
+            ->values();
 
         return Inertia::render('Submission/Show', [
             'submission' => $this->transformSubmission($karya, $prefix),
+            'juriTahap1' => $juriTahap1,
             'gemasiAktifLabel' => optional($karya->edisi)->nama . ' (' . optional($karya->edisi)->tahun . ')',
             'bolehKelola' => $this->bolehKelola($request, (int) $karya->edisi_lomba_id)
                 && $request->user()->hasRole('admin'),
@@ -287,6 +308,7 @@ class SubmissionController extends Controller
         $edisi = $this->resolveEdisiKonteks($request);
         abort_unless($this->bolehKelola($request, (int) $edisi->id), 403);
         abort_if((int) $karya->edisi_lomba_id !== (int) $edisi->id, 404);
+        abort_if($karya->archived_at !== null, 404);
 
         $validated = $request->validate([
             'nilai_tahap_1' => 'nullable|integer|min:0|max:100',
@@ -375,6 +397,7 @@ class SubmissionController extends Controller
         $edisi = $this->resolveEdisiKonteks($request);
         abort_unless($this->bolehKelola($request, (int) $edisi->id), 403);
         abort_if((int) $karya->edisi_lomba_id !== (int) $edisi->id, 404);
+        abort_if($karya->archived_at !== null, 404);
         abort_unless($karya->status === 'submitted', 422, 'Hanya submission lengkap yang bisa diloloskan.');
         abort_unless($karya->nilai_tahap_1 !== null, 422, 'Nilai tahap 1 belum diisi.');
 
@@ -389,6 +412,7 @@ class SubmissionController extends Controller
         $edisi = $this->resolveEdisiKonteks($request);
         abort_unless($this->bolehKelola($request, (int) $edisi->id), 403);
         abort_if((int) $karya->edisi_lomba_id !== (int) $edisi->id, 404);
+        abort_if($karya->archived_at !== null, 404);
 
         $karya->lolos_nominasi = false;
         $karya->save();
@@ -403,6 +427,7 @@ class SubmissionController extends Controller
         $edisi = $this->resolveEdisiKonteks($request);
         abort_unless($this->bolehKelola($request, (int) $edisi->id), 403);
         abort_if((int) $karya->edisi_lomba_id !== (int) $edisi->id, 404);
+        abort_if($karya->archived_at !== null, 404);
         abort_unless(Storage::disk('public')->exists($lampiran->path_file), 404);
 
         return Storage::disk('public')->response(

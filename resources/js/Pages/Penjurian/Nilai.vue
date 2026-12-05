@@ -220,23 +220,16 @@ defineOptions({
                                 v-else
                                 :key="juri.id"
                                 type="button"
-                                class="rounded-full border px-3 py-1 text-xs font-medium transition flex items-center gap-2"
+                                class="flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-medium transition"
                                 :class="
                                     selectedJuriId === juri.id
-                                        ? 'border-slate-900 bg-slate-900 text-white'
-                                        : 'border-slate-200 bg-white text-slate-700 hover:border-slate-400'
+                                        ? 'border-indigo-200 bg-indigo-50 text-indigo-700 shadow-sm'
+                                        : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
                                 "
                                 @click="gantiJuri(juri.id)"
                             >
+                                <span class="h-1.5 w-1.5 rounded-full bg-amber-400" />
                                 {{ juri.name ?? "-" }}
-                                <span
-                                    class="h-2 w-2 rounded-full"
-                                    :class="
-                                        juri.status === 'Sudah dinilai'
-                                            ? 'bg-emerald-400'
-                                            : 'bg-amber-400'
-                                    "
-                                />
                             </button>
                         </template>
                     </div>

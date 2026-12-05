@@ -16,6 +16,22 @@ use Illuminate\Validation\Rule;
 
 class UserController extends Controller
 {
+    private function jumlahJuriAktifPadaKategori(int $edisiId, int $kategoriId, string $tahap, ?int $kecualiJuriId = null): int
+    {
+        return PenugasanJuriKategori::query()
+            ->where('edisi_lomba_id', $edisiId)
+            ->where('kategori_lomba_id', $kategoriId)
+            ->where('tahap', $tahap)
+            ->when($kecualiJuriId, fn ($query) => $query->where('juri_id', '!=', $kecualiJuriId))
+            ->whereHas('juri', function ($query) use ($edisiId) {
+                $query->whereHas('editionRoles', function ($roleQuery) use ($edisiId) {
+                    $roleQuery->where('roles.name', 'juri')
+                        ->where('edisi_lomba_user_role.edisi_lomba_id', $edisiId);
+                });
+            })
+            ->count();
+    }
+
     private function resolveEdisiKonteks(Request $request): Edition
     {
         $selectedId = (int) session('edisi_aktif_id');
@@ -209,23 +225,17 @@ class UserController extends Controller
         $email = (string) $request->email;
 
         $dosenId = (int) ($request->input('dosen_id') ?? 0);
-        if ($isJuri) {
-            if ($dosenId <= 0) {
-                return back()->withErrors([
-                    'dosen_id' => 'Pilih dosen dari master Data Dosen untuk membuat akun juri.',
-                ])->setStatusCode(303);
-            }
-
+        if ($isJuri && $dosenId > 0) {
             $dosen = Dosen::query()->find($dosenId);
             if (!$dosen || !$dosen->aktif) {
                 return back()->withErrors([
                     'dosen_id' => 'Dosen tidak valid atau nonaktif.',
                 ])->setStatusCode(303);
             }
-
-            $name = $dosen->nama;
-            $email = $dosen->email;
         }
+
+        $name = trim($name);
+        $email = strtolower(trim($email));
 
         $existing = User::query()->where('email', $email)->first();
         if ($existing && !$isJuri) {
@@ -273,11 +283,11 @@ class UserController extends Controller
                 $payloadPenugasan = [];
 
                 foreach ($juriTahap1Ids as $kategoriId) {
-                    $jumlahTerpakai = PenugasanJuriKategori::query()
-                        ->where('edisi_lomba_id', $edisi->id)
-                        ->where('kategori_lomba_id', $kategoriId)
-                        ->where('tahap', 'tahap_1')
-                        ->count();
+                    $jumlahTerpakai = $this->jumlahJuriAktifPadaKategori(
+                        (int) $edisi->id,
+                        (int) $kategoriId,
+                        'tahap_1',
+                    );
                     if ($jumlahTerpakai >= 2) {
                         throw \Illuminate\Validation\ValidationException::withMessages([
                             'juri_kategori_tahap_1_ids' => 'Salah satu kategori tahap 1 sudah memiliki 2 juri.',
@@ -295,11 +305,11 @@ class UserController extends Controller
                 }
 
                 foreach ($juriTahap2Ids as $kategoriId) {
-                    $jumlahTerpakai = PenugasanJuriKategori::query()
-                        ->where('edisi_lomba_id', $edisi->id)
-                        ->where('kategori_lomba_id', $kategoriId)
-                        ->where('tahap', 'tahap_2')
-                        ->count();
+                    $jumlahTerpakai = $this->jumlahJuriAktifPadaKategori(
+                        (int) $edisi->id,
+                        (int) $kategoriId,
+                        'tahap_2',
+                    );
                     if ($jumlahTerpakai >= 2) {
                         throw \Illuminate\Validation\ValidationException::withMessages([
                             'juri_kategori_tahap_2_ids' => 'Salah satu kategori tahap 2 sudah memiliki 2 juri.',
@@ -418,12 +428,12 @@ class UserController extends Controller
             $payloadPenugasan = [];
 
             foreach ($juriTahap1Ids as $kategoriId) {
-                $jumlahTerpakai = PenugasanJuriKategori::query()
-                    ->where('edisi_lomba_id', $edisi->id)
-                    ->where('kategori_lomba_id', $kategoriId)
-                    ->where('tahap', 'tahap_1')
-                    ->where('juri_id', '!=', $user->id)
-                    ->count();
+                $jumlahTerpakai = $this->jumlahJuriAktifPadaKategori(
+                    (int) $edisi->id,
+                    (int) $kategoriId,
+                    'tahap_1',
+                    (int) $user->id,
+                );
                 if ($jumlahTerpakai >= 2) {
                     throw \Illuminate\Validation\ValidationException::withMessages([
                         'juri_kategori_tahap_1_ids' => 'Salah satu kategori tahap 1 sudah memiliki 2 juri.',
@@ -441,12 +451,12 @@ class UserController extends Controller
             }
 
             foreach ($juriTahap2Ids as $kategoriId) {
-                $jumlahTerpakai = PenugasanJuriKategori::query()
-                    ->where('edisi_lomba_id', $edisi->id)
-                    ->where('kategori_lomba_id', $kategoriId)
-                    ->where('tahap', 'tahap_2')
-                    ->where('juri_id', '!=', $user->id)
-                    ->count();
+                $jumlahTerpakai = $this->jumlahJuriAktifPadaKategori(
+                    (int) $edisi->id,
+                    (int) $kategoriId,
+                    'tahap_2',
+                    (int) $user->id,
+                );
                 if ($jumlahTerpakai >= 2) {
                     throw \Illuminate\Validation\ValidationException::withMessages([
                         'juri_kategori_tahap_2_ids' => 'Salah satu kategori tahap 2 sudah memiliki 2 juri.',
@@ -486,11 +496,22 @@ class UserController extends Controller
             'ids.*' => 'required|integer|exists:users,id',
         ]);
 
-        DB::table('edisi_lomba_user_role')
-            ->where('edisi_lomba_id', $edisi->id)
-            ->whereIn('user_id', $request->ids)
-            ->where('user_id', '!=', auth()->id())
-            ->delete();
+        $userIds = collect($request->ids)
+            ->map(fn ($id) => (int) $id)
+            ->reject(fn ($id) => $id === (int) auth()->id())
+            ->values();
+
+        DB::transaction(function () use ($edisi, $userIds): void {
+            PenugasanJuriKategori::query()
+                ->where('edisi_lomba_id', $edisi->id)
+                ->whereIn('juri_id', $userIds)
+                ->delete();
+
+            DB::table('edisi_lomba_user_role')
+                ->where('edisi_lomba_id', $edisi->id)
+                ->whereIn('user_id', $userIds)
+                ->delete();
+        });
 
         return redirect()->back()->setStatusCode(303);
     }

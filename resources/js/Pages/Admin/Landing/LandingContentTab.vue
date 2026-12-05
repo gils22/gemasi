@@ -28,6 +28,8 @@ type LandingForm = {
     faq_items: Array<{ q: string; a: string }>;
     navbar_logo?: File | null;
     video_file?: File | null;
+    remove_navbar_logo?: boolean;
+    remove_video_file?: boolean;
 };
 
 const props = defineProps<{
@@ -94,25 +96,53 @@ const tambahFaq = async () => {
                         accept="image/jpeg,image/png,image/webp,image/svg+xml"
                         class="block w-full rounded-md border border-input bg-background text-sm text-slate-700 file:mr-4 file:cursor-pointer file:rounded-md file:border-slate-200 file:bg-slate-100 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-black hover:file:bg-slate-50"
                         @change="
-                            props.form.navbar_logo =
-                                ($event.target as HTMLInputElement)
-                                    .files?.[0] ?? null
+                            (() => {
+                                props.form.navbar_logo =
+                                    ($event.target as HTMLInputElement)
+                                        .files?.[0] ?? null;
+                                if (props.form.navbar_logo) {
+                                    props.form.remove_navbar_logo = false;
+                                }
+                            })()
                         "
                     />
                     <div
-                        v-if="props.form.navbar_logo_url"
-                        class="flex items-center gap-3"
+                        v-if="props.form.navbar_logo_url && !props.form.remove_navbar_logo"
+                        class="flex items-center justify-between gap-3"
                     >
-                        <img
-                            :src="props.form.navbar_logo_url"
-                            alt="Logo navbar saat ini"
-                            class="h-10 w-10 rounded-full border border-slate-200 object-contain"
-                        />
-                        <p class="text-xs text-slate-500">
-                            Logo saat ini:
-                            {{ props.form.navbar_logo_name || "logo navbar" }}
-                        </p>
+                        <div class="flex min-w-0 items-center gap-3">
+                            <img
+                                :src="props.form.navbar_logo_url"
+                                alt="Logo navbar saat ini"
+                                class="h-10 w-10 rounded-full border border-slate-200 object-contain"
+                            />
+                            <p class="truncate text-xs text-slate-500">
+                                Logo saat ini:
+                                {{ props.form.navbar_logo_name || "logo navbar" }}
+                            </p>
+                        </div>
+                        <TooltipProvider :delay-duration="150">
+                            <Tooltip>
+                                <TooltipTrigger as-child>
+                                    <Button
+                                        type="button"
+                                        variant="ghost"
+                                        size="icon"
+                                        aria-label="Hapus logo navbar"
+                                        class="shrink-0 text-red-600 hover:text-red-700"
+                                        @click="props.form.remove_navbar_logo = true"
+                                    >
+                                        <Trash2 class="h-4 w-4" />
+                                    </Button>
+                                </TooltipTrigger>
+                                <TooltipContent>Hapus logo navbar</TooltipContent>
+                            </Tooltip>
+                        </TooltipProvider>
                     </div>
+                    <p v-else-if="props.form.remove_navbar_logo" class="text-xs text-amber-700">
+                        Logo akan dihapus saat pengaturan disimpan.
+                        <button type="button" class="underline" @click="props.form.remove_navbar_logo = false">Batalkan</button>
+                    </p>
                     <p class="text-xs text-slate-500">
                         Rekomendasi ukuran 512 x 512 px (persegi), maksimal 4
                         MB. Format yang didukung: JPG, PNG, WEBP, atau SVG.
@@ -129,26 +159,44 @@ const tambahFaq = async () => {
                             accept="video/mp4,video/webm,video/ogg,video/*"
                             class="block w-full rounded-md border border-input bg-background text-sm text-slate-700 file:mr-4 file:cursor-pointer file:rounded-md file:border-slate-200 file:bg-slate-100 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-black hover:file:bg-slate-50"
                             @change="
-                                props.form.video_file =
-                                    ($event.target as HTMLInputElement)
-                                        .files?.[0] ?? null
+                                (() => {
+                                    props.form.video_file =
+                                        ($event.target as HTMLInputElement)
+                                            .files?.[0] ?? null;
+                                    if (props.form.video_file) {
+                                        props.form.remove_video_file = false;
+                                    }
+                                })()
                             "
                         />
-                        <p
-                            v-if="props.form.video_file_url"
-                            class="text-xs text-slate-500"
-                        >
-                            Video saat ini:
-                            <a
-                                href="/admin/landing/video/preview"
-                                target="_blank"
-                                class="text-indigo-600 hover:underline"
-                            >
-                                {{
-                                    props.form.video_file_name ||
-                                    "Preview video"
-                                }}
-                            </a>
+                        <div v-if="props.form.video_file_url && !props.form.remove_video_file" class="flex items-center justify-between gap-2">
+                            <p class="min-w-0 truncate text-xs text-slate-500">
+                                Video saat ini:
+                                <a href="/admin/landing/video/preview" target="_blank" class="text-indigo-600 hover:underline">
+                                    {{ props.form.video_file_name || "Preview video" }}
+                                </a>
+                            </p>
+                            <TooltipProvider :delay-duration="150">
+                                <Tooltip>
+                                    <TooltipTrigger as-child>
+                                        <Button
+                                            type="button"
+                                            variant="ghost"
+                                            size="icon"
+                                            aria-label="Hapus video landing"
+                                            class="shrink-0 text-red-600 hover:text-red-700"
+                                            @click="props.form.remove_video_file = true"
+                                        >
+                                            <Trash2 class="h-4 w-4" />
+                                        </Button>
+                                    </TooltipTrigger>
+                                    <TooltipContent>Hapus video</TooltipContent>
+                                </Tooltip>
+                            </TooltipProvider>
+                        </div>
+                        <p v-else-if="props.form.remove_video_file" class="text-xs text-amber-700">
+                            Video akan dihapus saat pengaturan disimpan.
+                            <button type="button" class="underline" @click="props.form.remove_video_file = false">Batalkan</button>
                         </p>
                         <p class="text-xs text-slate-500">
                             Upload file video untuk dipakai di landing. Jika

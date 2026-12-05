@@ -136,6 +136,7 @@ class JuriSubmissionController extends Controller
         $data = KaryaPeserta::query()
             ->with(['peserta:id,name,email,avatar', 'lampiran:id,karya_peserta_id'])
             ->where('edisi_lomba_id', $edisi->id)
+            ->whereNull('archived_at')
             ->when(
                 empty($kategoriIds),
                 fn ($q) => $q->whereRaw('1 = 0'),
@@ -166,6 +167,7 @@ class JuriSubmissionController extends Controller
         $edisi = $this->resolveEdisiKonteks($request);
         $editability = $this->stageEditability($edisi);
         abort_if((int) $karya->edisi_lomba_id !== (int) $edisi->id, 404);
+        abort_if($karya->archived_at !== null, 404);
 
         $kategoriIds = $this->assignedKategoriIds($request, (int) $edisi->id);
         abort_unless(in_array((int) $karya->kategori_lomba_id, $kategoriIds, true), 403);
@@ -193,6 +195,7 @@ class JuriSubmissionController extends Controller
             app(PenjurianTimelineService::class)->lockMessage($edisi, 'penjurian_tahap_1')
         );
         abort_if((int) $karya->edisi_lomba_id !== (int) $edisi->id, 404);
+        abort_if($karya->archived_at !== null, 404);
 
         $kategoriIds = $this->assignedKategoriIds($request, (int) $edisi->id);
         abort_unless(in_array((int) $karya->kategori_lomba_id, $kategoriIds, true), 403);
@@ -216,6 +219,7 @@ class JuriSubmissionController extends Controller
 
         $edisi = $this->resolveEdisiKonteks($request);
         abort_if((int) $karya->edisi_lomba_id !== (int) $edisi->id, 404);
+        abort_if($karya->archived_at !== null, 404);
 
         $kategoriIds = $this->assignedKategoriIds($request, (int) $edisi->id);
         abort_unless(in_array((int) $karya->kategori_lomba_id, $kategoriIds, true), 403);
@@ -238,6 +242,7 @@ class JuriSubmissionController extends Controller
             app(PenjurianTimelineService::class)->lockMessage($edisi, 'penjurian_tahap_1')
         );
         abort_if((int) $karya->edisi_lomba_id !== (int) $edisi->id, 404);
+        abort_if($karya->archived_at !== null, 404);
         abort_unless($karya->status === 'submitted', 422, 'Hanya submission lengkap yang bisa diloloskan.');
 
         $kategoriIds = $this->assignedKategoriIds($request, (int) $edisi->id);

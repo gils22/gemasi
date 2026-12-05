@@ -62,6 +62,7 @@ type Submission = {
 const page = usePage<
     PageProps & {
         submission: Submission;
+        juriTahap1?: string[];
         gemasiAktifLabel: string;
         bolehKelola: boolean;
         bolehNilaiTahap1?: boolean;
@@ -72,6 +73,7 @@ const page = usePage<
     }
 >();
 const submission = computed(() => page.props.submission);
+const juriTahap1 = computed(() => page.props.juriTahap1 ?? []);
 const bolehKelola = computed(() => page.props.bolehKelola === true);
 const bolehNilaiTahap1 = computed(
     () => page.props.bolehNilaiTahap1 === true || bolehKelola.value,
@@ -322,10 +324,32 @@ defineOptions({
                     {{ nominasiButtonLabel }}
                 </Button>
             </div>
-            <h1 class="mt-3 text-xl font-semibold text-slate-900">
-                {{ submission.nama_karya }}
-            </h1>
-            <p class="text-sm text-slate-500">{{ submission.nama_kategori }}</p>
+            <div class="mt-3 flex items-start justify-between gap-3">
+                <div class="min-w-0">
+                    <h1 class="text-xl font-semibold text-slate-900">
+                        {{ submission.nama_karya }}
+                    </h1>
+                    <p class="text-sm text-slate-500">
+                        {{ submission.nama_kategori }}
+                    </p>
+                </div>
+                <div class="flex shrink-0 flex-wrap justify-end gap-1.5">
+                    <Badge
+                        v-for="(nama, index) in juriTahap1"
+                        :key="`${nama}-${index}`"
+                        class="gap-1.5 border border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100"
+                    >
+                        <span class="h-1.5 w-1.5 rounded-full bg-amber-400" />
+                        {{ nama }}
+                    </Badge>
+                    <Badge
+                        v-if="!juriTahap1.length"
+                        class="border border-slate-200 bg-slate-50 text-slate-500"
+                    >
+                        Juri belum ditugaskan
+                    </Badge>
+                </div>
+            </div>
         </div>
 
         <div class="flex flex-wrap gap-2">

@@ -36,7 +36,7 @@ const stateClass = computed(() => {
     <li
         :class="
             cn(
-                'flex flex-col items-center gap-2 text-center min-w-[120px]',
+                'flex min-w-0 flex-1 flex-col items-center gap-2 text-center sm:min-w-[120px] sm:flex-none',
                 $props.class,
             )
         "

@@ -166,6 +166,20 @@ const handleHapusSemua = () => emit("hapusSemua");
                     <CardFooter class="mt-4 border-t border-slate-100 p-0 pt-3">
                         <div class="flex flex-wrap gap-2">
                             <TooltipProvider>
+                                <Tooltip>
+                                    <TooltipTrigger as-child>
+                                        <Button
+                                            type="button"
+                                            variant="outline"
+                                            size="icon-sm"
+                                            @click="handleBukaFormEdit(item.id)"
+                                        >
+                                            <Eye class="h-4 w-4" />
+                                        </Button>
+                                    </TooltipTrigger>
+                                    <TooltipContent>Lihat data terakhir</TooltipContent>
+                                </Tooltip>
+
                                 <Tooltip v-if="item.dapat_dikelola">
                                     <TooltipTrigger as-child>
                                         <Button
@@ -180,27 +194,12 @@ const handleHapusSemua = () => emit("hapusSemua");
                                     <TooltipContent>Pulihkan</TooltipContent>
                                 </Tooltip>
 
-                                <Tooltip v-else>
-                                    <TooltipTrigger as-child>
-                                        <Button
-                                            type="button"
-                                            variant="outline"
-                                            size="icon-sm"
-                                            @click="handleBukaFormEdit(item.id)"
-                                        >
-                                            <Eye class="h-4 w-4" />
-                                        </Button>
-                                    </TooltipTrigger>
-                                    <TooltipContent>Lihat</TooltipContent>
-                                </Tooltip>
-
                                 <Tooltip v-if="item.dapat_dikelola">
                                     <TooltipTrigger as-child>
                                         <Button
                                             type="button"
                                             variant="destructive"
                                             size="icon-sm"
-                                            class="text-rose-600"
                                             @click="handleHapusPermanen(item)"
                                         >
                                             <Trash2 class="h-4 w-4" />

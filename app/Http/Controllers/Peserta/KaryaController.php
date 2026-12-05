@@ -389,12 +389,18 @@ class KaryaController extends Controller
         );
 
         $karya->load(['edisi', 'lampiran']);
+        $edisiAktif = $this->resolveEdisiAktifOrFail();
+        $canRestore = $karya->archived_at !== null
+            && (int) $karya->edisi_lomba_id === (int) $edisiAktif->id
+            && (int) $karya->user_id === $userId
+            && $this->pendaftaranMasihDibuka($edisiAktif);
 
         $anggota = collect($karya->anggota_tim ?? []);
 
         return Inertia::render('Peserta/DaftarKarya/Detail', [
             'karya' => [
                 'id' => $karya->id,
+                'can_restore' => $canRestore,
                 'nama_karya' => $karya->nama_karya,
                 'nama_kategori' => $karya->nama_kategori,
                 'edisi_label' => optional($karya->edisi)->nama . ' (' . optional($karya->edisi)->tahun . ')',
@@ -475,6 +481,7 @@ class KaryaController extends Controller
 
         $arsipPendaftaran = KaryaPeserta::query()
             ->with('edisi')
+            ->where('edisi_lomba_id', $edisiAktif->id)
             ->where(function ($query) use ($request, $userEmail) {
                 $query->where('user_id', (int) $request->user()->id)
                     ->orWhereRaw(
@@ -482,16 +489,7 @@ class KaryaController extends Controller
                         [$userEmail],
                     );
             })
-            ->where(function ($query) {
-                $query->whereHas('edisi', function ($q) {
-                    $q->whereIn('status', ['aktif', 'arsip']);
-                })->where(function ($q) {
-                    $q->whereNotNull('archived_at')
-                        ->orWhereHas('edisi', function ($edisiQuery) {
-                            $edisiQuery->where('status', 'arsip');
-                        });
-                });
-            })
+            ->whereNotNull('archived_at')
             ->orderByDesc('archived_at')
             ->get()
             ->map(function ($item) use ($edisiAktif, $pendaftaranDibuka, $request) {

@@ -1,5 +1,9 @@
 <script setup lang="ts">
 import { Link } from "@inertiajs/vue3";
+
+const appBasePath = window.location.pathname.startsWith("/gemasi")
+    ? "/gemasi"
+    : "";
 </script>
 
 <template>
@@ -10,7 +14,7 @@ import { Link } from "@inertiajs/vue3";
             class="mx-auto flex min-h-screen w-full max-w-3xl flex-col items-center justify-center px-6 text-center"
         >
             <img
-                :src="'/images/SI%20Tidur%20Outline.png'"
+                :src="`${appBasePath}/images/si-tidur-outline.png`"
                 alt="Ilustrasi mahasiswa sedang tidur"
                 class="not-found-illustration mb-6 h-auto w-full max-w-sm object-contain sm:max-w-md"
             />
@@ -27,13 +31,13 @@ import { Link } from "@inertiajs/vue3";
             </p>
             <div class="mt-8 flex flex-wrap items-center justify-center gap-3">
                 <Link
-                    href="/"
+                    :href="appBasePath || '/'"
                     class="inline-flex items-center rounded-full border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-slate-900 shadow-sm transition hover:border-slate-400"
                 >
                     Kembali ke Beranda
                 </Link>
                 <Link
-                    href="/panduan"
+                    :href="`${appBasePath}/panduan`"
                     class="inline-flex items-center rounded-full border border-transparent bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-800"
                 >
                     Lihat Panduan

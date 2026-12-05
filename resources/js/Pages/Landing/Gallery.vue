@@ -29,7 +29,7 @@ const domeImages = computed(() =>
         <section
             class="min-h-screen bg-gradient-to-b from-slate-50 via-white to-slate-100"
         >
-            <div class="mx-auto w-full max-w-6xl px-6 py-16 mt-6">
+            <div class="mx-auto w-full max-w-6xl px-6 py-16">
                 <div class="space-y-2 text-center">
                     <h1 class="text-3xl font-semibold text-slate-900">
                         Gallery GEMASI

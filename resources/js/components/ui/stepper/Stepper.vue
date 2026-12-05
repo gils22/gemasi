@@ -10,7 +10,7 @@ defineProps<{
     <ol
         :class="
             cn(
-                'flex flex-wrap items-center gap-3 sm:gap-4',
+                'flex flex-nowrap items-center gap-1 sm:gap-4',
                 $props.class,
             )
         "

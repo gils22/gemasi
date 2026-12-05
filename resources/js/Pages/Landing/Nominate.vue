@@ -155,7 +155,7 @@ const kategoriLabel = (item: NominasiItem) => {
 <template>
     <LandingLayout>
         <section class="bg-gradient-to-b from-slate-50 via-white to-slate-100">
-            <div class="mx-auto w-full max-w-6xl px-6 py-16 mt-6">
+            <div class="mx-auto w-full max-w-6xl px-6 py-16">
                 <div class="max-w-3xl space-y-4">
                     <h1 class="text-3xl font-semibold text-slate-900">
                         Nominasi Karya Terbaik GEMASI
@@ -191,7 +191,7 @@ const kategoriLabel = (item: NominasiItem) => {
                         class="rounded-lg border border-amber-200 bg-amber-50 p-5 text-amber-900"
                     >
                         <p class="text-base font-semibold">
-                            Pengumuman nominasi belum aktif
+                            Pengumuman nominasi belum dibuka
                         </p>
                         <p class="mt-2 text-sm leading-relaxed text-amber-800">
                             Daftar nominasi akan tampil otomatis ketika timeline

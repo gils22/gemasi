@@ -18,6 +18,8 @@ APP_ENV=production
 APP_KEY=
 APP_DEBUG=false
 APP_URL=https://domain-anda.example
+# Opsional: mengganti allowlist bawaan superadmin.
+# SUPERADMIN_EMAILS=info.si@amikom.ac.id,gilangaryatama12@gmail.com
 
 DB_CONNECTION=mysql
 DB_HOST=mysql
@@ -40,6 +42,8 @@ GOOGLE_CLIENT_ID=...
 GOOGLE_CLIENT_SECRET=...
 GOOGLE_REDIRECT_URI=https://domain-anda.example/auth/google/callback
 ```
+
+Secara bawaan, `info.si@amikom.ac.id` dan `gilangaryatama12@gmail.com` adalah superadmin, sedangkan `fajri@amikom.ac.id` dan `arifrahman@amikom.ac.id` adalah admin. `SUPERADMIN_EMAILS` opsional; jika diisi, nilainya menggantikan daftar superadmin bawaan. Jika variabel ini diatur, masukkan semua email superadmin yang tetap memerlukan akses. Alamat tersebut tidak dibuat oleh migrasi atau seeder; akses diberikan berdasarkan kecocokan email saat login Google. Setelah mengubah `.env`, jalankan `php artisan optimize:clear` lalu `php artisan config:cache` (gunakan `docker compose exec app` untuk Docker) agar konfigurasi terbaru dipakai.
 
 Untuk Docker Compose, `DB_HOST` harus `mysql`, yaitu nama service MySQL pada jaringan internal Compose. Pastikan nama database, user, dan password konsisten; nilai tersebut digunakan untuk inisialisasi MySQL saat volume database masih kosong. Pada instalasi langsung, gunakan host database yang sesuai, misalnya `127.0.0.1`.
 

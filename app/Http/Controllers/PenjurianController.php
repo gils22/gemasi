@@ -162,6 +162,7 @@ class PenjurianController extends Controller
         $stage1Rows = KaryaPeserta::query()
             ->with('peserta:id,name,email,avatar')
             ->where('edisi_lomba_id', $edisi->id)
+            ->whereNull('archived_at')
             ->where('status', 'submitted')
             ->when(
                 empty($tahap1Assignments),
@@ -211,6 +212,7 @@ class PenjurianController extends Controller
         $karya = KaryaPeserta::query()
             ->with('peserta:id,name,email,avatar')
             ->where('edisi_lomba_id', $edisi->id)
+            ->whereNull('archived_at')
             ->where('status', 'submitted')
             ->where('lolos_nominasi', true)
             ->when(!$this->isPrivileged($request), function ($q) use ($edisi, $juriId) {
@@ -309,6 +311,7 @@ class PenjurianController extends Controller
         $editability = $this->stageEditability($request, $edisi);
         abort_unless($this->bolehAkses($request, (int) $edisi->id), 403);
         abort_if((int) $karya->edisi_lomba_id !== (int) $edisi->id, 404);
+        abort_if($karya->archived_at !== null, 404);
         abort_unless($karya->status === 'submitted' && (bool) $karya->lolos_nominasi, 404);
         abort_unless(
             $this->juriBolehNilaiKategori($request, (int) $edisi->id, (int) $karya->kategori_lomba_id),
@@ -340,6 +343,12 @@ class PenjurianController extends Controller
                 ->with('juri:id,name,email')
                 ->where('edisi_lomba_id', $edisi->id)
                 ->where('karya_peserta_id', $karya->id)
+                ->whereHas('juri', function ($query) use ($edisi) {
+                    $query->whereHas('editionRoles', function ($roleQuery) use ($edisi) {
+                        $roleQuery->where('roles.name', 'juri')
+                            ->where('edisi_lomba_user_role.edisi_lomba_id', $edisi->id);
+                    });
+                })
                 ->get();
 
             $assignedJuri = PenugasanJuriKategori::query()
@@ -347,6 +356,12 @@ class PenjurianController extends Controller
                 ->where('edisi_lomba_id', $edisi->id)
                 ->where('kategori_lomba_id', $karya->kategori_lomba_id)
                 ->whereIn('tahap', ['tahap_2', 'tahap_1_2'])
+                ->whereHas('juri', function ($query) use ($edisi) {
+                    $query->whereHas('editionRoles', function ($roleQuery) use ($edisi) {
+                        $roleQuery->where('roles.name', 'juri')
+                            ->where('edisi_lomba_user_role.edisi_lomba_id', $edisi->id);
+                    });
+                })
                 ->get()
                 ->map(function (PenugasanJuriKategori $row) use ($penilaianRows) {
                     $penilaian = $penilaianRows->firstWhere('juri_id', $row->juri_id);
@@ -444,6 +459,7 @@ class PenjurianController extends Controller
         $edisi = $this->resolveEdisiKonteks($request);
         abort_unless($this->bolehAkses($request, (int) $edisi->id), 403);
         abort_if((int) $karya->edisi_lomba_id !== (int) $edisi->id, 404);
+        abort_if($karya->archived_at !== null, 404);
         abort_unless($karya->status === 'submitted' && (bool) $karya->lolos_nominasi, 404);
         abort_unless(
             $this->juriBolehNilaiKategori($request, (int) $edisi->id, (int) $karya->kategori_lomba_id),
@@ -491,6 +507,7 @@ class PenjurianController extends Controller
         $edisi = $this->resolveEdisiKonteks($request);
         abort_unless($this->bolehAkses($request, (int) $edisi->id), 403);
         abort_if((int) $karya->edisi_lomba_id !== (int) $edisi->id, 404);
+        abort_if($karya->archived_at !== null, 404);
         abort_unless($karya->status === 'submitted' && (bool) $karya->lolos_nominasi, 404);
         abort_unless(
             $this->juriBolehNilaiKategori($request, (int) $edisi->id, (int) $karya->kategori_lomba_id),
@@ -518,6 +535,7 @@ class PenjurianController extends Controller
         }
         abort_unless($this->bolehAkses($request, (int) $edisi->id), 403);
         abort_if((int) $karya->edisi_lomba_id !== (int) $edisi->id, 404);
+        abort_if($karya->archived_at !== null, 404);
         abort_unless($karya->status === 'submitted' && (bool) $karya->lolos_nominasi, 404);
         abort_unless(
             $this->juriBolehNilaiKategori($request, (int) $edisi->id, (int) $karya->kategori_lomba_id),
@@ -612,6 +630,7 @@ class PenjurianController extends Controller
 
         $karyaNominasi = KaryaPeserta::query()
             ->where('edisi_lomba_id', $edisi->id)
+            ->whereNull('archived_at')
             ->where('status', 'submitted')
             ->where('lolos_nominasi', true)
             ->when(!$this->isPrivileged($request), function ($q) use ($edisi, $request) {

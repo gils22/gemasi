@@ -8,6 +8,7 @@ return [
     */
     'emails' => (function () {
         $default = [
+            'info.si@amikom.ac.id',
             'gilangaryatama12@gmail.com',
         ];
 

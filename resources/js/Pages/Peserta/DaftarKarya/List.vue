@@ -89,6 +89,10 @@ const bukaFormEdit = (id: number) => {
     router.get(`/peserta/daftar-karya/${id}`);
 };
 
+const bukaDetailArsip = (id: number) => {
+    router.get(`/peserta/daftar-karya/${id}`);
+};
+
 const bukaModalHapus = (item: KaryaItem) => {
     karyaDipilih.value = item;
     modalHapusTerbuka.value = true;
@@ -387,7 +391,7 @@ const hapusSemua = () => {
             :arsipPendaftaran="arsipPendaftaran"
             @update:open="(v) => (arsipOpen = v)"
             @pulihkan="pulihkan"
-            @bukaFormEdit="bukaFormEdit"
+            @bukaFormEdit="bukaDetailArsip"
             @hapusPermanen="hapusPermanen"
             @hapusSemua="hapusSemua"
         />

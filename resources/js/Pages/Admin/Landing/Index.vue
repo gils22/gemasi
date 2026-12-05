@@ -41,6 +41,8 @@ type LandingSetting = {
     faq_items: Array<{ q: string; a: string }>;
     navbar_logo?: File | null;
     video_file?: File | null;
+    remove_navbar_logo?: boolean;
+    remove_video_file?: boolean;
     login_carousel_files?: File[];
     login_carousel_remove_paths?: string[];
     gallery_files?: File[];
@@ -110,6 +112,8 @@ const form = ref<LandingSetting>({
     pameran_url: "",
     faq_items: [],
     video_file: null,
+    remove_navbar_logo: false,
+    remove_video_file: false,
     login_carousel_files: [],
     login_carousel_remove_paths: [],
     gallery_files: [],
@@ -149,6 +153,8 @@ const hydrate = () => {
         pameran_url: data?.pameran_url ?? "",
         faq_items: data?.faq_items?.map((item) => ({ ...item })) ?? [],
         video_file: null,
+        remove_navbar_logo: false,
+        remove_video_file: false,
         login_carousel_files: [],
         login_carousel_remove_paths: [],
         gallery_files: [],
@@ -221,10 +227,12 @@ const simpan = () => {
     if (form.value.video_file) {
         payload.append("video_file", form.value.video_file);
     }
+    payload.append("remove_video_file", form.value.remove_video_file ? "1" : "0");
 
     if (form.value.navbar_logo) {
         payload.append("navbar_logo", form.value.navbar_logo);
     }
+    payload.append("remove_navbar_logo", form.value.remove_navbar_logo ? "1" : "0");
 
     form.value.login_carousel_files?.forEach((file) => {
         payload.append("login_carousel_files[]", file);

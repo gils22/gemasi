@@ -133,7 +133,7 @@ onUnmounted(() => {
                                 class="z-10 h-3.5 w-3.5 rounded-full border border-white/70 bg-slate-300 transition"
                                 :class="
                                     activeIndex >= index
-                                        ? 'bg-gradient-to-br from-blue-500 via-indigo-500 to-purple-500 shadow-[0_0_0_6px_rgba(99,102,241,0.18)]'
+                                        ? 'bg-gradient-to-b from-blue-500 to-blue-600 shadow-[0_0_0_6px_rgba(59,130,246,0.18)]'
                                         : ''
                                 "
                             />

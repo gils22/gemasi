@@ -84,32 +84,38 @@ class DashboardController extends Controller
 
         $totalKarya = KaryaPeserta::query()
             ->where('edisi_lomba_id', $edisi->id)
+            ->whereNull('archived_at')
             ->count();
 
         $karyaDraft = KaryaPeserta::query()
             ->where('edisi_lomba_id', $edisi->id)
+            ->whereNull('archived_at')
             ->where('status', 'draft')
             ->count();
 
         $karyaSubmitted = KaryaPeserta::query()
             ->where('edisi_lomba_id', $edisi->id)
+            ->whereNull('archived_at')
             ->where('status', 'submitted')
             ->count();
 
         $karyaNominasi = KaryaPeserta::query()
             ->where('edisi_lomba_id', $edisi->id)
+            ->whereNull('archived_at')
             ->where('status', 'submitted')
             ->where('lolos_nominasi', true)
             ->count();
 
         $karyaDinilaiTahap2 = PenilaianTahapDua::query()
             ->where('edisi_lomba_id', $edisi->id)
+            ->whereHas('karya', fn ($query) => $query->whereNull('archived_at'))
             ->distinct()
             ->count('karya_peserta_id');
 
         $kategoriCounts = KaryaPeserta::query()
             ->select('kategori_lomba_id', DB::raw('count(*) as total'))
             ->where('edisi_lomba_id', $edisi->id)
+            ->whereNull('archived_at')
             ->groupBy('kategori_lomba_id')
             ->pluck('total', 'kategori_lomba_id');
 

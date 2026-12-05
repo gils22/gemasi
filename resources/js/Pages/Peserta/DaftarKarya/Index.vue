@@ -472,32 +472,28 @@ const submit = () => {
                 />
 
                 <CardFooter
-                    class="px-0 pt-2 border-t-0 flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3"
+                    class="px-0 pt-2 border-t-0 grid grid-cols-3 items-center gap-2 sm:flex sm:justify-between sm:gap-3"
                 >
                     <Button
                         v-if="isArsipReadOnly"
                         variant="outline"
-                        class="w-full sm:w-auto"
+                        class="col-span-3 w-full sm:col-span-1 sm:w-auto"
                         @click="router.get('/peserta/arsip')"
                     >
                         Kembali ke Arsip
                     </Button>
 
-                    <div class="flex w-full justify-start sm:w-auto">
+                    <div class="col-span-2 flex min-w-0 items-center justify-start gap-2 sm:col-span-1 sm:w-auto">
                         <Button
                             v-if="langkahAktif > 1"
                             variant="outline"
-                            class="w-full sm:w-auto"
+                            class="min-w-0 flex-1 sm:flex-none"
                             @click="goPrev"
                         >
                             <ArrowLeft class="w-4 h-4" />
                             <span>Kembali</span>
                         </Button>
-                    </div>
 
-                    <div
-                        class="flex flex-col-reverse gap-2 sm:flex-row sm:gap-3 sm:justify-end"
-                    >
                         <Button
                             v-if="
                                 !isReadOnly &&
@@ -506,14 +502,16 @@ const submit = () => {
                                 !isFileLengkap
                             "
                             variant="outline"
-                            class="w-full sm:w-auto"
+                            class="min-w-0 flex-1 sm:flex-none"
                             :disabled="isSavingStep"
                             @click="simpanDraft"
                         >
                             <Spinner v-if="isSavingStep" class="h-4 w-4" />
                             <span v-else>Simpan Draft</span>
                         </Button>
+                    </div>
 
+                    <div class="col-span-1 flex min-w-0 justify-end sm:ml-auto sm:w-auto">
                         <Button
                             v-if="langkahAktif < totalLangkah"
                             :disabled="
