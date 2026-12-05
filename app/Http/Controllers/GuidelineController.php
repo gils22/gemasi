@@ -277,11 +277,6 @@ class GuidelineController extends Controller
             );
         }
 
-        BobotPenilaianKategori::query()
-            ->where('edisi_lomba_id', $edisi->id)
-            ->whereNotIn('kategori_lomba_id', array_column($payload, 'kategori_lomba_id'))
-            ->delete();
-
         return redirect()->back()->setStatusCode(303);
     }
 

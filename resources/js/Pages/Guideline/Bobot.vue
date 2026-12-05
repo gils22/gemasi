@@ -155,8 +155,17 @@ const formatPoin = (value: number) =>
         maximumFractionDigits: 2,
     }).format(value);
 
+const isKategoriKosong = (item: BobotFormItem) =>
+    item.kriteria.every(
+        (kriteria) =>
+            kriteria.nama.trim().length === 0 &&
+            kriteria.deskripsi.trim().length === 0 &&
+            (kriteria.poin === "" || kriteria.poin === null),
+    );
+
 const isBobotInvalid = computed(() => {
-    return form.bobot.some((item) => {
+    return form.bobot.some((item, index) => {
+        if (isKategoriKosong(item)) return false;
         if (!item.kriteria || item.kriteria.length === 0) return true;
 
         const adaKosong = item.kriteria.some((kriteria) => {
@@ -171,9 +180,7 @@ const isBobotInvalid = computed(() => {
 
         if (adaKosong) return true;
 
-        return (
-            Number(totalByKategori(form.bobot.indexOf(item)).toFixed(2)) !== 100
-        );
+        return Number(totalByKategori(index).toFixed(2)) !== 100;
     });
 });
 
@@ -199,7 +206,7 @@ const submit = () => {
 
     form.transform((data) => ({
         edisi_id: edisiAktif.value.id,
-        bobot: data.bobot.map((item) => ({
+        bobot: data.bobot.filter((item) => !isKategoriKosong(item)).map((item) => ({
             ...item,
             kriteria: item.kriteria.map((kriteria) => ({
                 nama: kriteria.nama.trim(),
@@ -231,6 +238,11 @@ defineOptions({
             <div v-if="!isEditable" class="text-xs text-amber-700">
                 Edisi ini tidak aktif. Data hanya bisa dibaca.
             </div>
+
+            <p class="text-xs text-slate-500">
+                Kategori yang belum diisi boleh dilewati. Setiap kategori yang
+                diisi harus memiliki total poin 100%.
+            </p>
 
             <div class="flex flex-wrap items-center gap-2">
                 <button
