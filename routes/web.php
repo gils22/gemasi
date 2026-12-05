@@ -176,7 +176,7 @@ Route::get('/auth/google/callback', function () {
         $user->roles()->attach($role->id);
     }
 
-    if (!$user->roles()->exists()) {
+    if (!$user->roles()->exists() && !$isSuperadmin) {
         return redirect('/login')->with(
             'error',
             'Email belum terdaftar sebagai admin, juri, atau peserta.'
