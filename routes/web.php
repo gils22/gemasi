@@ -58,6 +58,8 @@ Route::get('/landing/carousel/{path}', [LandingController::class, 'previewCarous
 Route::get('/landing/gallery/{path}', [LandingController::class, 'previewGalleryImage'])
     ->where('path', '.*')
     ->name('landing.gallery.preview');
+Route::get('/kategori/{kategori}/icon', [KategoriLombaController::class, 'previewIcon'])
+    ->name('kategori.icon.preview');
 
 Route::get('/login', function () {
     $setting = \App\Models\LandingSetting::query()->first();
@@ -174,11 +176,11 @@ Route::get('/auth/google/callback', function () {
         $user->roles()->attach($role->id);
     }
 
-    if (app()->environment('local') && !$user->roles()->exists()) {
-        $adminRole = Role::where('name', 'admin')->first();
-        if ($adminRole) {
-            $user->roles()->attach($adminRole->id);
-        }
+    if (!$user->roles()->exists()) {
+        return redirect('/login')->with(
+            'error',
+            'Email belum terdaftar sebagai admin, juri, atau peserta.'
+        );
     }
 
     $tahunSekarang = (int) now()->format('Y');
@@ -414,8 +416,6 @@ Route::middleware(['auth', 'role:admin'])
 
         Route::get('/kategori', [KategoriLombaController::class, 'index'])
             ->name('admin.kategori.index');
-        Route::get('/kategori/{kategori}/icon', [KategoriLombaController::class, 'previewIcon'])
-            ->name('kategori.icon.preview');
         Route::post('/kategori', [KategoriLombaController::class, 'store'])
             ->name('admin.kategori.store');
         Route::put('/kategori/{kategori}', [KategoriLombaController::class, 'update'])

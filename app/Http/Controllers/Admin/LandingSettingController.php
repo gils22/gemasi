@@ -241,6 +241,12 @@ class LandingSettingController extends Controller
 
     public function update(Request $request)
     {
+        // The old frontend used "https://" as an empty placeholder. Treat it
+        // as empty so one untouched optional field cannot block all changes.
+        if (trim((string) $request->input('pameran_url')) === 'https://') {
+            $request->merge(['pameran_url' => null]);
+        }
+
         $data = $request->validate([
             'landing_edisi_lomba_id' => 'nullable|integer|exists:edisi_lomba,id',
             'hero_badge' => 'nullable|string|max:255',

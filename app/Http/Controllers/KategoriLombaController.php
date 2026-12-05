@@ -149,10 +149,8 @@ class KategoriLombaController extends Controller
         return redirect()->back()->setStatusCode(303);
     }
 
-    public function previewIcon(Request $request, KategoriLomba $kategori): StreamedResponse
+    public function previewIcon(KategoriLomba $kategori): StreamedResponse
     {
-        $edisi = $this->resolveEdisiKonteks($request);
-        $this->ensureKategoriDalamEdisi($kategori, $edisi);
         abort_unless($kategori->icon_path, 404);
         abort_unless(Storage::disk('public')->exists($kategori->icon_path), 404);
 

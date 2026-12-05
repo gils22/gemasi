@@ -47,11 +47,39 @@ const page = usePage<PageProps>();
 /* -------------------------------------------------------------------------- */
 
 const normalizePath = (path: string) => {
-    const clean = path.split("?")[0].split("#")[0];
+    let clean = path.split("?")[0].split("#")[0];
+
+    try {
+        clean = new URL(clean, window.location.origin).pathname;
+    } catch {
+        // Keep the original value when the router provides a non-standard path.
+    }
+
+    // Laravel may run behind a subdirectory in production. Compare the
+    // application route instead of the deployment prefix.
+    const appBasePath = normalizeDeploymentBasePath();
+    if (appBasePath && clean.startsWith(`${appBasePath}/`)) {
+        clean = clean.slice(appBasePath.length);
+    }
+
     if (clean.length > 1 && clean.endsWith("/")) {
         return clean.slice(0, -1);
     }
     return clean;
+};
+
+const normalizeDeploymentBasePath = () => {
+    const currentUrl = window.location.pathname;
+    const markerIndex = currentUrl.indexOf("/admin");
+    if (markerIndex > 0) return currentUrl.slice(0, markerIndex);
+
+    const juriIndex = currentUrl.indexOf("/juri");
+    if (juriIndex > 0) return currentUrl.slice(0, juriIndex);
+
+    const pesertaIndex = currentUrl.indexOf("/peserta");
+    if (pesertaIndex > 0) return currentUrl.slice(0, pesertaIndex);
+
+    return "";
 };
 
 const currentPath = computed(() => normalizePath(page.url));
@@ -369,6 +397,11 @@ const isParentActive = (menu: MenuItem) => {
                                                     :key="child.label"
                                                     :href="child.href"
                                                     class="group relative flex items-center gap-2 rounded-md pl-7 pr-3 py-2 text-sm text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                                                    :class="
+                                                        isMenuActive(child.href)
+                                                            ? 'bg-indigo-50 text-indigo-700'
+                                                            : ''
+                                                    "
                                                     @click="
                                                         openCollapsedMenu = null
                                                     "
